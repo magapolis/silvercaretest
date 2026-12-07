@@ -1,0 +1,9 @@
+{
+  "name": "AI 시니어 홈케어",
+  "short_name": "시니어홈케어",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#0f766e"
+}
