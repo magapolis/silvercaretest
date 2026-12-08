@@ -753,9 +753,12 @@
                     </button>
                 </div>
 
-                <div class="canvas-box" style="height:165px;">
+                <div class="canvas-box" style="height:175px;">
+                    <video id="poseVideo" autoplay playsinline muted class="hidden night-boost"></video>
                     <canvas id="posePreviewCanvas"></canvas>
                     <div id="posePreviewBadge" class="overlay-tag left">거실 미리보기: 걷기</div>
+                    <button type="button" id="btnPoseCamToggle" class="overlay-tag right">카메라 켜기</button>
+                    <button type="button" id="btnToggleNightBoost2" class="overlay-tag night-btn">야간 저조도 보정: 켜짐</button>
                 </div>
 
                 <div class="pose-grid">
@@ -892,7 +895,7 @@
                         <div id="monitorPoseBadge" class="overlay-tag left">거실: 평상시 걷기 (정상)</div>
                         <button type="button" id="btnMonitorCamToggle" class="overlay-tag right">카메라 켜기</button>
                         <div class="coord-bar">
-                            <span id="coordReadout">관절(17): 팔·손·다리 정상 움직임</span>
+                            <span id="coordReadout">관절(17): 동작감지 대기 중</span>
                             <span id="inactivityReadout">사지 미동 경과: 0초</span>
                         </div>
                     </div>
@@ -1060,6 +1063,7 @@
     </div>
 
     <div id="toastBanner" class="toast-banner hidden"></div>
+    <canvas id="motionWorkCanvas" width="96" height="72" style="display:none;"></canvas>
 
     <script>
         const STORAGE_KEY = 'senior_skeleton_weekly_v10';
@@ -1181,6 +1185,12 @@
         let cameraStream = null;
         let cameraTarget = null;
         let cameraBusy = false;
+
+        let motionWorkCanvas = document.getElementById('motionWorkCanvas');
+        let motionWorkCtx = motionWorkCanvas ? motionWorkCanvas.getContext('2d', { willReadFrequently: true }) : null;
+        let prevMotionFrame = null;
+        let lastMotionSampleAt = 0;
+        let motionLoopId = null;
 
         let alertCheckTimer = null;
         let alertAttemptCount = 0;
@@ -1369,14 +1379,16 @@
 
         function updateNightBoostUI() {
             const on = !!state.nightBoost;
-            ['setupVideo', 'monitorVideo'].forEach((id) => {
+            ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
                 if (v) v.classList.toggle('night-boost', on);
             });
             const b1 = document.getElementById('btnToggleNightBoost1');
-            const b2 = document.getElementById('btnNightBoostMonitor');
+            const b2 = document.getElementById('btnToggleNightBoost2');
+            const b3 = document.getElementById('btnNightBoostMonitor');
             if (b1) b1.textContent = '야간 저조도 보정: ' + (on ? '켜짐' : '꺼짐');
-            if (b2) b2.textContent = '야간 저조도 보정 ' + (on ? 'ON' : 'OFF');
+            if (b2) b2.textContent = '야간 저조도 보정: ' + (on ? '켜짐' : '꺼짐');
+            if (b3) b3.textContent = '야간 저조도 보정 ' + (on ? 'ON' : 'OFF');
         }
 
         function selectPoseRoom(roomKey) {
@@ -1690,6 +1702,51 @@
             if (el) el.textContent = '사지 미동 경과: 0초';
         }
 
+        function startMotionDetectionLoop() {
+            if (motionLoopId) cancelAnimationFrame(motionLoopId);
+
+            function tick(now) {
+                if (cameraStream && motionWorkCtx && motionWorkCanvas) {
+                    const activeVideoId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
+                    const vEl = document.getElementById(activeVideoId);
+                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 250) {
+                        lastMotionSampleAt = now;
+                        motionWorkCtx.drawImage(vEl, 0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
+                        const curr = motionWorkCtx.getImageData(0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
+                        if (prevMotionFrame) {
+                            let diff = 0;
+                            const d1 = curr.data;
+                            const d2 = prevMotionFrame.data;
+                            for (let i = 0; i < d1.length; i += 16) {
+                                if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 75) {
+                                    diff += 1;
+                                }
+                            }
+                            const pct = Math.min(100, Math.round((diff / (d1.length / 16)) * 320));
+                            if (pct >= 4) {
+                                resetLimbStillTimer();
+                                if (state.monitoring) {
+                                    const coordEl = document.getElementById('coordReadout');
+                                    if (coordEl) coordEl.textContent = '관절(17): 실시간 동작감지 ' + pct + '%';
+                                    if (state.simPose === 'fall' && document.getElementById('fallAlertModal').classList.contains('hidden')) {
+                                        state.simPose = 'walk';
+                                        renderCanvas('walk');
+                                    }
+                                }
+                            } else if (state.monitoring) {
+                                const coordEl = document.getElementById('coordReadout');
+                                if (coordEl) coordEl.textContent = '관절(17): 미동 감시 중 (모션 ' + pct + '%)';
+                            }
+                        }
+                        prevMotionFrame = curr;
+                    }
+                }
+                motionLoopId = requestAnimationFrame(tick);
+            }
+
+            motionLoopId = requestAnimationFrame(tick);
+        }
+
         function startThreeStageVoiceCheck(type) {
             state.simPose = 'fall';
             document.getElementById('headerStatusDot').classList.add('danger');
@@ -1954,6 +2011,9 @@
             enterMonitoringView();
             speakLoud('시니어 안전 지킴이를 시작합니다. 스피커 음량이 크게 설정되었습니다.');
             addLog('모니터링 시작 (119 주소·나이·질병 등록 완료)', 'ok');
+            if (!cameraStream) {
+                toggleRealCamera('monitor', true);
+            }
         }
 
         function enterMonitoringView() {
@@ -1972,6 +2032,7 @@
             switchMonitorTab(state.subTab || 'monitor');
             renderCanvas(state.simPose);
             startLimbStillWatcher();
+            startMotionDetectionLoop();
         }
 
         function restartSetup() {
@@ -1995,7 +2056,10 @@
             document.getElementById('reportTabContent').classList.toggle('hidden', tab !== 'report');
             document.getElementById('chatTabContent').classList.toggle('hidden', tab !== 'chat');
 
-            if (tab === 'monitor') renderCanvas(state.simPose);
+            if (tab === 'monitor') {
+                renderCanvas(state.simPose);
+                if (!cameraStream) toggleRealCamera('monitor', true);
+            }
             if (tab === 'report') populateDateSelector();
         }
 
@@ -2065,8 +2129,9 @@
                 cameraStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
                 cameraStream = null;
             }
+            prevMotionFrame = null;
             cameraTarget = null;
-            ['setupVideo', 'monitorVideo'].forEach((id) => {
+            ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
                 if (v) {
                     try { v.pause(); } catch (_) {}
@@ -2074,21 +2139,21 @@
                     v.classList.add('hidden');
                 }
             });
-            const b1 = document.getElementById('btnSetupCamToggle');
-            const b2 = document.getElementById('btnMonitorCamToggle');
-            if (b1) b1.textContent = '카메라 켜기';
-            if (b2) b2.textContent = '카메라 켜기';
+            ['btnSetupCamToggle', 'btnPoseCamToggle', 'btnMonitorCamToggle'].forEach((id) => {
+                const b = document.getElementById(id);
+                if (b) b.textContent = '카메라 켜기';
+            });
             updateRoomCaptureUI();
             renderCanvas(state.monitoring ? state.simPose : state.selectedPose);
         }
 
-        async function toggleRealCamera(target) {
-            showToast('야간 저조도 보정 카메라 연결 중...');
+        async function toggleRealCamera(target, silentIfDenied) {
+            if (!silentIfDenied) showToast('야간 저조도 보정 카메라 연결 중...');
             if (cameraBusy) return;
             cameraBusy = true;
 
             try {
-                if (cameraStream && cameraTarget === target) {
+                if (cameraStream && cameraTarget === target && !silentIfDenied) {
                     stopCamera();
                     showToast('카메라를 껐습니다.');
                     return;
@@ -2098,7 +2163,7 @@
                 await new Promise((r) => setTimeout(r, 100));
 
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    showToast('카메라 권한이 허용된 환경에서 실행해 주세요.');
+                    if (!silentIfDenied) showToast('카메라 권한이 허용된 환경에서 실행해 주세요.');
                     return;
                 }
 
@@ -2117,7 +2182,7 @@
                 }
 
                 if (!stream) {
-                    showToast('카메라 권한을 허용해 주세요.');
+                    if (!silentIfDenied) showToast('카메라 권한을 허용해 주세요.');
                     return;
                 }
 
@@ -2137,8 +2202,10 @@
                 cameraStream = stream;
                 cameraTarget = target;
 
-                const videoEl = document.getElementById(target === 'setup' ? 'setupVideo' : 'monitorVideo');
-                const btnEl = document.getElementById(target === 'setup' ? 'btnSetupCamToggle' : 'btnMonitorCamToggle');
+                const videoId = target === 'monitor' ? 'monitorVideo' : (target === 'pose' ? 'poseVideo' : 'setupVideo');
+                const btnId = target === 'monitor' ? 'btnMonitorCamToggle' : (target === 'pose' ? 'btnPoseCamToggle' : 'btnSetupCamToggle');
+                const videoEl = document.getElementById(videoId);
+                const btnEl = document.getElementById(btnId);
                 if (videoEl) {
                     videoEl.srcObject = stream;
                     videoEl.classList.remove('hidden');
@@ -2148,9 +2215,10 @@
                 if (btnEl) btnEl.textContent = '카메라 끄기';
 
                 resetLimbStillTimer();
-                renderCanvas(target === 'setup' ? 'walk' : state.simPose);
-                addLog('저조도 보정 카메라 연결 성공', 'ok');
-                showToast('카메라가 연결되었습니다.');
+                startMotionDetectionLoop();
+                renderCanvas(target === 'monitor' ? state.simPose : state.selectedPose);
+                addLog('저조도 보정 카메라 및 동작감지 연결 성공', 'ok');
+                if (!silentIfDenied) showToast('카메라와 동작감지가 연결되었습니다.');
             } finally {
                 cameraBusy = false;
             }
@@ -2357,9 +2425,11 @@
             onClick('btnRecoverReset', () => recoverFromSafeMode(true));
 
             onClick('reconfigureBtn', restartSetup);
-            onClick('btnSetupCamToggle', () => toggleRealCamera('setup'));
-            onClick('btnMonitorCamToggle', () => toggleRealCamera('monitor'));
+            onClick('btnSetupCamToggle', () => toggleRealCamera('setup', false));
+            onClick('btnPoseCamToggle', () => toggleRealCamera('pose', false));
+            onClick('btnMonitorCamToggle', () => toggleRealCamera('monitor', false));
             onClick('btnToggleNightBoost1', toggleNightBoost);
+            onClick('btnToggleNightBoost2', toggleNightBoost);
             onClick('btnNightBoostMonitor', toggleNightBoost);
 
             onClick('btnSelectLiving', () => selectRoomZone('living'));
@@ -2423,6 +2493,10 @@
                 goToStep(state.step || 1);
             }
             renderLogs();
+            startMotionDetectionLoop();
+
+            const autoTarget = state.monitoring ? 'monitor' : (state.step === 2 ? 'pose' : 'setup');
+            toggleRealCamera(autoTarget, true);
         }
 
         if (document.readyState === 'loading') {
