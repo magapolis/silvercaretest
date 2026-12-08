@@ -5,5 +5,6 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#090d16",
-  "theme_color": "#0f766e"
+  "theme_color": "#0f766e",
+  "description": "특허 출원중"
 }
