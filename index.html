@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="manifest.json">
     <title>AI 시니어 홈케어 - 스켈레톤 및 119 긴급 안전 지킴이</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg-outer: #eef2f6;
@@ -739,7 +740,7 @@
                 <div>
                     <span class="step-badge">STEP 02 · 거실·침실 3대 자세 세팅</span>
                     <h1 class="step-heading">거실 · 침실별 걷기 · 앉기 · 눕기 등록</h1>
-                    <p class="step-desc">거실과 침실 각각의 평상시 자세 기준을 저장해 시간 단위 평균 데이터와 비교합니다.</p>
+                    <p class="step-desc">실제 사람이나 움직임이 감지된 상태에서 자세 기준을 저장해 시간 단위 평균 데이터와 비교합니다.</p>
                 </div>
 
                 <div class="room-capture-grid">
@@ -892,10 +893,10 @@
                     <div class="canvas-box" style="height:185px;">
                         <video id="monitorVideo" autoplay playsinline muted class="hidden night-boost"></video>
                         <canvas id="skeletonCanvas"></canvas>
-                        <div id="monitorPoseBadge" class="overlay-tag left">거실: 평상시 걷기 (정상)</div>
+                        <div id="monitorPoseBadge" class="overlay-tag left">감지 대기 중</div>
                         <button type="button" id="btnMonitorCamToggle" class="overlay-tag right">카메라 켜기</button>
                         <div class="coord-bar">
-                            <span id="coordReadout">관절(17): 동작감지 대기 중</span>
+                            <span id="coordReadout">사람/움직임 미감지 · 대기 중</span>
                             <span id="inactivityReadout">사지 미동 경과: 0초</span>
                         </div>
                     </div>
@@ -1192,6 +1193,20 @@
         let lastMotionSampleAt = 0;
         let motionLoopId = null;
 
+        let detectedPerson = {
+            found: false,
+            source: '대기 중',
+            motionPct: 0,
+            box: null,
+            landmarks: null,
+            poseType: 'walk'
+        };
+
+        let mpPose = null;
+        let mpPoseReady = false;
+        let mpPoseBusy = false;
+        let lastMpSentAt = 0;
+
         let alertCheckTimer = null;
         let alertAttemptCount = 0;
         let alertSecRemaining = 30;
@@ -1406,6 +1421,12 @@
         }
 
         function saveCurrentPoseCalibration() {
+            if (!cameraStream || !detectedPerson.found) {
+                showToast('사람이나 움직임이 먼저 감지되어야 자세 기준을 저장할 수 있습니다.');
+                addLog('자세 저장 보류: 카메라 미연결 또는 사람/움직임 미감지', 'warn');
+                return;
+            }
+
             const room = state.poseEditRoom || 'living';
             const pose = state.selectedPose || 'walk';
             state.calibrated[room][pose] = true;
@@ -1414,8 +1435,8 @@
 
             const roomName = room === 'living' ? '거실' : '침실';
             const poseNames = { walk: '걷기', sit: '앉아있기', lie: '눕기' };
-            addLog('2단계 기준 저장: [' + roomName + '] ' + poseNames[pose], 'ok');
-            speakLoud(roomName + ' ' + poseNames[pose] + ' 기준 데이터를 저장했습니다.');
+            addLog('2단계 기준 저장 완료 [' + detectedPerson.source + ']: [' + roomName + '] ' + poseNames[pose], 'ok');
+            speakLoud(roomName + ' ' + poseNames[pose] + ' 감지 기준 데이터를 저장했습니다.');
             showToast(roomName + ' · ' + poseNames[pose] + ' 기준이 저장되었습니다.');
         }
 
@@ -1457,7 +1478,7 @@
             const poseNames = { walk: '걷기', sit: '앉아있기', lie: '눕기' };
             const previewBadge = document.getElementById('posePreviewBadge');
             if (previewBadge) {
-                previewBadge.textContent = roomName + ' 17관절 기준: ' + poseNames[state.selectedPose];
+                previewBadge.textContent = roomName + ' 기준: ' + poseNames[state.selectedPose];
             }
         }
 
@@ -1519,7 +1540,7 @@
             }
         }
 
-        function recordPoseMovement(poseType) {
+        function recordPoseMovement(poseType, fromLiveDetection) {
             const now = new Date();
             const todayKey = formatDateKey(now);
             const hourKey = String(now.getHours()).padStart(2, '0') + '시';
@@ -1534,16 +1555,16 @@
             hStat.samples += 1;
 
             if (poseType === 'walk') {
-                rec.walkCount += 2;
-                rec.phoneSteps += 35;
+                rec.walkCount += fromLiveDetection ? 1 : 2;
+                rec.phoneSteps += fromLiveDetection ? 5 : 35;
                 hStat.walk += 1;
                 resetLimbStillTimer();
             } else if (poseType === 'sit') {
-                rec.sitCount += 2;
+                rec.sitCount += fromLiveDetection ? 1 : 2;
                 hStat.sit += 1;
                 resetLimbStillTimer();
             } else if (poseType === 'lie') {
-                rec.lieCount += 2;
+                rec.lieCount += fromLiveDetection ? 1 : 2;
                 hStat.lie += 1;
                 resetLimbStillTimer();
             } else if (poseType === 'fall' || poseType === 'limbstill') {
@@ -1702,44 +1723,155 @@
             if (el) el.textContent = '사지 미동 경과: 0초';
         }
 
+        function initMediaPipePose() {
+            if (mpPose || typeof window.Pose === 'undefined') return;
+            try {
+                mpPose = new window.Pose({
+                    locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + file
+                });
+                mpPose.setOptions({
+                    modelComplexity: 1,
+                    smoothLandmarks: true,
+                    enableSegmentation: false,
+                    minDetectionConfidence: 0.5,
+                    minTrackingConfidence: 0.5
+                });
+                mpPose.onResults((results) => {
+                    mpPoseBusy = false;
+                    if (results && results.poseLandmarks && results.poseLandmarks.length >= 25) {
+                        const lm = results.poseLandmarks;
+                        let minX = 1, maxX = 0, minY = 1, maxY = 0;
+                        lm.forEach((pt) => {
+                            if (!pt) return;
+                            if (pt.x < minX) minX = pt.x;
+                            if (pt.x > maxX) maxX = pt.x;
+                            if (pt.y < minY) minY = pt.y;
+                            if (pt.y > maxY) maxY = pt.y;
+                        });
+                        const w = Math.max(0.08, maxX - minX);
+                        const h = Math.max(0.08, maxY - minY);
+                        const hip = lm[23] || lm[24];
+                        const shoulder = lm[11] || lm[12];
+                        const ankle = lm[27] || lm[28];
+
+                        let inferredPose = 'walk';
+                        if (hip && shoulder && ankle) {
+                            const torsoHeight = Math.abs(hip.y - shoulder.y);
+                            const legHeight = Math.abs(ankle.y - hip.y);
+                            if (w > h * 1.15) inferredPose = 'lie';
+                            else if (legHeight < torsoHeight * 0.65) inferredPose = 'sit';
+                            else inferredPose = 'walk';
+                        }
+
+                        detectedPerson = {
+                            found: true,
+                            source: '인체 관절 감지',
+                            motionPct: Math.max(detectedPerson.motionPct, 18),
+                            box: { x: minX, y: minY, w, h },
+                            landmarks: lm,
+                            poseType: state.simPose === 'fall' ? 'fall' : inferredPose
+                        };
+                    }
+                });
+                mpPoseReady = true;
+            } catch (_) {
+                mpPoseReady = false;
+            }
+        }
+
+        function classifyPoseFromBox(box, motionPct) {
+            if (!box) return 'walk';
+            if (box.w > box.h * 1.25) return 'lie';
+            if (box.h < 0.34 && motionPct < 12) return 'sit';
+            return 'walk';
+        }
+
         function startMotionDetectionLoop() {
+            initMediaPipePose();
             if (motionLoopId) cancelAnimationFrame(motionLoopId);
 
             function tick(now) {
                 if (cameraStream && motionWorkCtx && motionWorkCanvas) {
                     const activeVideoId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
                     const vEl = document.getElementById(activeVideoId);
-                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 250) {
+                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 200) {
                         lastMotionSampleAt = now;
                         motionWorkCtx.drawImage(vEl, 0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
                         const curr = motionWorkCtx.getImageData(0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
+
                         if (prevMotionFrame) {
-                            let diff = 0;
+                            let diffCount = 0;
+                            let minX = motionWorkCanvas.width, maxX = 0, minY = motionWorkCanvas.height, maxY = 0;
                             const d1 = curr.data;
                             const d2 = prevMotionFrame.data;
-                            for (let i = 0; i < d1.length; i += 16) {
-                                if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 75) {
-                                    diff += 1;
+                            const w = motionWorkCanvas.width;
+                            const h = motionWorkCanvas.height;
+
+                            for (let i = 0; i < d1.length; i += 4) {
+                                const delta = Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]);
+                                if (delta > 65) {
+                                    const idx = i / 4;
+                                    const x = idx % w;
+                                    const y = Math.floor(idx / w);
+                                    diffCount += 1;
+                                    if (x < minX) minX = x;
+                                    if (x > maxX) maxX = x;
+                                    if (y < minY) minY = y;
+                                    if (y > maxY) maxY = y;
                                 }
                             }
-                            const pct = Math.min(100, Math.round((diff / (d1.length / 16)) * 320));
-                            if (pct >= 4) {
+
+                            const pct = Math.min(100, Math.round((diffCount / (w * h)) * 380));
+                            if (diffCount >= 35 && pct >= 3) {
+                                const box = {
+                                    x: minX / w,
+                                    y: minY / h,
+                                    w: Math.max(0.12, (maxX - minX) / w),
+                                    h: Math.max(0.16, (maxY - minY) / h)
+                                };
+                                const nextPose = state.simPose === 'fall' ? 'fall' : classifyPoseFromBox(box, pct);
+                                detectedPerson = {
+                                    found: true,
+                                    source: '실시간 움직임 감지',
+                                    motionPct: pct,
+                                    box,
+                                    landmarks: null,
+                                    poseType: nextPose
+                                };
                                 resetLimbStillTimer();
                                 if (state.monitoring) {
+                                    const badgeEl = document.getElementById('monitorPoseBadge');
                                     const coordEl = document.getElementById('coordReadout');
-                                    if (coordEl) coordEl.textContent = '관절(17): 실시간 동작감지 ' + pct + '%';
-                                    if (state.simPose === 'fall' && document.getElementById('fallAlertModal').classList.contains('hidden')) {
-                                        state.simPose = 'walk';
-                                        renderCanvas('walk');
-                                    }
+                                    if (badgeEl) badgeEl.textContent = '감지됨 · 자세: ' + nextPose;
+                                    if (coordEl) coordEl.textContent = '감지됨 (' + pct + '%) · 자세: ' + nextPose;
+                                    recordPoseMovement(nextPose, true);
                                 }
-                            } else if (state.monitoring) {
-                                const coordEl = document.getElementById('coordReadout');
-                                if (coordEl) coordEl.textContent = '관절(17): 미동 감시 중 (모션 ' + pct + '%)';
+                            } else if (!mpPoseReady || !mpPoseBusy) {
+                                detectedPerson = {
+                                    found: false,
+                                    source: '감지 대기 중',
+                                    motionPct: pct,
+                                    box: null,
+                                    landmarks: null,
+                                    poseType: state.simPose
+                                };
+                                if (state.monitoring) {
+                                    const badgeEl = document.getElementById('monitorPoseBadge');
+                                    const coordEl = document.getElementById('coordReadout');
+                                    if (badgeEl) badgeEl.textContent = '사람·움직임 감지 대기 중';
+                                    if (coordEl) coordEl.textContent = '사람/움직임 미감지 · 대기 중';
+                                }
                             }
                         }
                         prevMotionFrame = curr;
+
+                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 300) {
+                            lastMpSentAt = now;
+                            mpPoseBusy = true;
+                            mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
+                        }
                     }
+                    renderCanvas(detectedPerson.found ? detectedPerson.poseType : state.simPose);
                 }
                 motionLoopId = requestAnimationFrame(tick);
             }
@@ -1758,7 +1890,7 @@
             document.getElementById('monitorPoseBadge').textContent = '경고: ' + titleText;
             document.getElementById('coordReadout').textContent = '관절(17): 긴급 자세 이상 감지됨';
             renderCanvas('fall');
-            recordPoseMovement(type);
+            recordPoseMovement(type, false);
 
             alertAttemptCount = 0;
             document.getElementById('fallAlertModal').classList.remove('hidden');
@@ -2069,7 +2201,7 @@
             document.getElementById('monitorPoseBadge').textContent = '거실·침실: 정상 앉기·눕기 (이상 아님)';
             document.getElementById('coordReadout').textContent = '관절(17): 팔·손·다리 정상 휴식 움직임';
             renderCanvas('lie');
-            recordPoseMovement('lie');
+            recordPoseMovement('lie', false);
             addLog('정상 앉기·눕기 판별 (오탐지 차단)', 'ok');
             showToast('단순 앉기·눕기는 정상 휴식으로 판별됩니다.');
         }
@@ -2130,6 +2262,14 @@
                 cameraStream = null;
             }
             prevMotionFrame = null;
+            detectedPerson = {
+                found: false,
+                source: '대기 중',
+                motionPct: 0,
+                box: null,
+                landmarks: null,
+                poseType: state.simPose
+            };
             cameraTarget = null;
             ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
@@ -2242,170 +2382,88 @@
                 bg.addColorStop(1, state.nightBoost ? '#1a3342' : '#10222c');
                 ctx.fillStyle = bg;
                 ctx.fillRect(0, 0, w, h);
-
-                ctx.strokeStyle = 'rgba(110, 231, 183, 0.08)';
-                ctx.lineWidth = 1;
-                for (let x = 28; x < w; x += 28) {
-                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-                }
-                for (let y = 28; y < h; y += 28) {
-                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-                }
-            } else {
-                ctx.fillStyle = 'rgba(9, 13, 22, 0.08)';
-                ctx.fillRect(0, 0, w, h);
-            }
-
-            if (!state.monitoring && state.step === 1) {
-                const zone = state.selectedRoomZone || 'living';
-                const isCaptured = !!state.roomCaptures[zone];
-                const zoneLabel = zone === 'living' ? '거실' : '침실';
-
-                ctx.strokeStyle = isCaptured ? '#10b981' : 'rgba(52, 211, 153, 0.6)';
-                ctx.lineWidth = isCaptured ? 2.5 : 1.8;
-                ctx.setLineDash(isCaptured ? [] : [6, 4]);
-                ctx.strokeRect(24, 38, w - 48, h - 62);
-                ctx.setLineDash([]);
-
-                const floorY = h - 38;
-                ctx.strokeStyle = isCaptured ? 'rgba(52, 211, 153, 0.85)' : 'rgba(148, 163, 184, 0.45)';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(24, floorY);
-                ctx.lineTo(w - 24, floorY);
-                ctx.moveTo(w * 0.25, 38);
-                ctx.lineTo(24, floorY);
-                ctx.moveTo(w * 0.75, 38);
-                ctx.lineTo(w - 24, floorY);
-                ctx.stroke();
-
-                if (isCaptured) {
-                    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-                    ctx.fillRect(24, 38, w - 48, h - 62);
-
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.font = 'bold 12px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('[' + zoneLabel + '] 공간 기준선 추출 완료 · 원본 배경 파기됨', w * 0.5, h * 0.52);
-                }
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('카메라를 켜면 사람/움직임을 감지합니다', w * 0.5, h * 0.5);
                 return;
             }
 
-            const cx = w * 0.5;
-            const cy = h * 0.48;
-            let color = '#34d399';
-            let joints = {};
+            if (!detectedPerson.found || !detectedPerson.box) {
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.strokeRect(18, 18, w - 36, h - 36);
+                ctx.setLineDash([]);
 
-            if (pose === 'sit') {
-                joints = {
-                    head: { x: cx - 4, y: cy - 42 },
-                    neck: { x: cx - 4, y: cy - 26 },
-                    lShoulder: { x: cx - 16, y: cy - 22 },
-                    rShoulder: { x: cx + 8, y: cy - 22 },
-                    lElbow: { x: cx - 12, y: cy - 2 },
-                    rElbow: { x: cx + 16, y: cy - 2 },
-                    lWrist: { x: cx + 4, y: cy + 8 },
-                    rWrist: { x: cx + 26, y: cy + 8 },
-                    lHip: { x: cx - 10, y: cy + 12 },
-                    rHip: { x: cx + 4, y: cy + 12 },
-                    lKnee: { x: cx + 20, y: cy + 16 },
-                    rKnee: { x: cx + 30, y: cy + 16 },
-                    lAnkle: { x: cx + 22, y: cy + 46 },
-                    rAnkle: { x: cx + 32, y: cy + 46 }
-                };
-            } else if (pose === 'lie') {
-                color = '#60a5fa';
-                joints = {
-                    head: { x: cx - 72, y: cy + 16 },
-                    neck: { x: cx - 54, y: cy + 20 },
-                    lShoulder: { x: cx - 48, y: cy + 14 },
-                    rShoulder: { x: cx - 48, y: cy + 26 },
-                    lElbow: { x: cx - 26, y: cy + 10 },
-                    rElbow: { x: cx - 26, y: cy + 30 },
-                    lWrist: { x: cx - 4, y: cy + 14 },
-                    rWrist: { x: cx - 4, y: cy + 28 },
-                    lHip: { x: cx + 4, y: cy + 18 },
-                    rHip: { x: cx + 4, y: cy + 26 },
-                    lKnee: { x: cx + 42, y: cy + 16 },
-                    rKnee: { x: cx + 42, y: cy + 26 },
-                    lAnkle: { x: cx + 80, y: cy + 18 },
-                    rAnkle: { x: cx + 80, y: cy + 28 }
-                };
-            } else if (pose === 'fall') {
-                color = '#f43f5e';
-                joints = {
-                    head: { x: cx + 74, y: cy + 28 },
-                    neck: { x: cx + 56, y: cy + 24 },
-                    lShoulder: { x: cx + 50, y: cy + 16 },
-                    rShoulder: { x: cx + 46, y: cy + 32 },
-                    lElbow: { x: cx + 64, y: cy + 4 },
-                    rElbow: { x: cx + 32, y: cy + 42 },
-                    lWrist: { x: cx + 82, y: cy + 12 },
-                    rWrist: { x: cx + 18, y: cy + 46 },
-                    lHip: { x: cx - 4, y: cy + 20 },
-                    rHip: { x: cx - 8, y: cy + 30 },
-                    lKnee: { x: cx - 42, y: cy + 12 },
-                    rKnee: { x: cx - 38, y: cy + 38 },
-                    lAnkle: { x: cx - 78, y: cy + 24 },
-                    rAnkle: { x: cx - 72, y: cy + 44 }
-                };
-            } else {
-                joints = {
-                    head: { x: cx, y: cy - 52 },
-                    neck: { x: cx, y: cy - 36 },
-                    lShoulder: { x: cx - 16, y: cy - 32 },
-                    rShoulder: { x: cx + 16, y: cy - 32 },
-                    lElbow: { x: cx - 24, y: cy - 12 },
-                    rElbow: { x: cx + 24, y: cy - 12 },
-                    lWrist: { x: cx - 18, y: cy + 6 },
-                    rWrist: { x: cx + 28, y: cy + 4 },
-                    lHip: { x: cx - 10, y: cy + 6 },
-                    rHip: { x: cx + 10, y: cy + 6 },
-                    lKnee: { x: cx - 16, y: cy + 30 },
-                    rKnee: { x: cx + 16, y: cy + 28 },
-                    lAnkle: { x: cx - 20, y: cy + 54 },
-                    rAnkle: { x: cx + 22, y: cy + 52 }
-                };
+                ctx.fillStyle = 'rgba(9, 13, 22, 0.65)';
+                ctx.fillRect(w * 0.5 - 115, h * 0.5 - 16, 230, 32);
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('사람·움직임 감지 대기 중 (움직여 주세요)', w * 0.5, h * 0.5 + 4);
+                return;
             }
 
-            const bones = [
-                ['head', 'neck'],
-                ['neck', 'lShoulder'], ['neck', 'rShoulder'],
-                ['lShoulder', 'lElbow'], ['lElbow', 'lWrist'],
-                ['rShoulder', 'rElbow'], ['rElbow', 'rWrist'],
-                ['lShoulder', 'lHip'], ['rShoulder', 'rHip'], ['lHip', 'rHip'],
-                ['lHip', 'lKnee'], ['lKnee', 'lAnkle'],
-                ['rHip', 'rKnee'], ['rKnee', 'rAnkle']
-            ];
+            const bx = detectedPerson.box.x * w;
+            const by = detectedPerson.box.y * h;
+            const bw = detectedPerson.box.w * w;
+            const bh = detectedPerson.box.h * h;
+            const color = pose === 'fall' ? '#f43f5e' : (pose === 'lie' ? '#60a5fa' : '#34d399');
 
             ctx.strokeStyle = color;
-            ctx.lineWidth = 3.5;
-            ctx.lineCap = 'round';
-            bones.forEach(([a, b]) => {
-                const p1 = joints[a];
-                const p2 = joints[b];
-                if (!p1 || !p2) return;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx, by, bw, bh);
+
+            if (detectedPerson.landmarks) {
+                const lm = detectedPerson.landmarks;
+                const pairs = [
+                    [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+                    [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
+                ];
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                pairs.forEach(([a, b]) => {
+                    if (lm[a] && lm[b] && lm[a].visibility > 0.4 && lm[b].visibility > 0.4) {
+                        ctx.beginPath();
+                        ctx.moveTo(lm[a].x * w, lm[a].y * h);
+                        ctx.lineTo(lm[b].x * w, lm[b].y * h);
+                        ctx.stroke();
+                    }
+                });
+                [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
+                    if (lm[idx] && lm[idx].visibility > 0.4) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(lm[idx].x * w, lm[idx].y * h, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+            } else {
+                const cx = bx + bw * 0.5;
+                const headY = by + bh * 0.14;
+                const neckY = by + bh * 0.26;
+                const hipY = by + bh * 0.58;
+                const footY = by + bh * 0.94;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
                 ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
+                ctx.moveTo(cx, neckY);
+                ctx.lineTo(cx, hipY);
+                ctx.moveTo(bx + bw * 0.2, neckY + bh * 0.16);
+                ctx.lineTo(cx, neckY);
+                ctx.lineTo(bx + bw * 0.8, neckY + bh * 0.16);
+                ctx.moveTo(bx + bw * 0.25, footY);
+                ctx.lineTo(cx, hipY);
+                ctx.lineTo(bx + bw * 0.75, footY);
                 ctx.stroke();
-            });
 
-            Object.entries(joints).forEach(([key, pt]) => {
-                if (key === 'head') return;
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = color;
                 ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+                ctx.arc(cx, headY, Math.max(6, Math.min(12, bw * 0.12)), 0, Math.PI * 2);
                 ctx.fill();
-            });
-
-            ctx.fillStyle = '#0b1320';
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 3.5;
-            ctx.beginPath();
-            ctx.arc(joints.head.x, joints.head.y, 9, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            }
         }
 
         function bindAllEvents() {
