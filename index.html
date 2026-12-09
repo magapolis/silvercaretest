@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="manifest.json">
-    <title>AI 시니어 홈케어 - 스켈레톤 및 119 긴급 안전 지킴이</title>
+    <title>AI 시니어 홈케어 - 사람인식 · 하루리포트 · 119 긴급 안전 지킴이</title>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
     <style>
         :root {
@@ -347,6 +347,29 @@
             color: #065f46;
         }
 
+        .furniture-chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .f-chip {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--slate-200);
+            background: var(--slate-50);
+            color: var(--slate-700);
+        }
+
+        .f-chip.active {
+            background: var(--teal-100);
+            border-color: var(--teal-700);
+            color: var(--teal-950);
+        }
+
         .btn-primary {
             width: 100%;
             padding: 13px 14px;
@@ -383,6 +406,7 @@
             gap: 8px;
             margin-top: auto;
             padding-top: 4px;
+            flex-wrap: wrap;
         }
 
         .pose-grid {
@@ -539,8 +563,8 @@
         }
 
         .compare-strip.warn {
-            border-color: var(--amber-500);
-            background-color: rgba(120, 53, 15, 0.25);
+            border-color: var(--rose-500);
+            background-color: rgba(159, 18, 57, 0.25);
         }
 
         .phone-step-card {
@@ -620,6 +644,16 @@
         .stat-val { font-size: 14.5px; font-weight: 900; color: var(--teal-900); }
         .stat-lbl { font-size: 10.5px; font-weight: 700; color: var(--slate-600); margin-top: 2px; }
 
+        .route-box {
+            background: #f8fafc;
+            border: 1px solid var(--slate-200);
+            border-radius: 12px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+
         .chat-tab-body { flex: 1; display: flex; flex-direction: column; background-color: var(--slate-50); color: var(--slate-900); overflow: hidden; }
         .chat-stream { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
         .bubble-row-ai { display: flex; align-items: flex-start; gap: 8px; }
@@ -675,14 +709,14 @@
                         <span id="headerTitle" class="header-title">홈케어 세팅 · 1/3</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                        <button type="button" id="topWeeklyBtn" class="header-btn accent">주간·시간별</button>
+                        <button type="button" id="topDailyBtn" class="header-btn accent">하루 리포트</button>
                         <button type="button" id="reconfigureBtn" class="header-btn hidden">재설정</button>
                         <button type="button" id="topRecoveryBtn" class="header-btn safe">복구</button>
                     </div>
                 </div>
             </header>
 
-            <!-- 1단계: 거실 / 침실 촬영 스캔 저장 -->
+            <!-- 1단계: 거실 / 침실 가구(침대·쇼파·의자) 인식 및 공간 기준 저장 -->
             <section id="step1Screen" class="step-screen">
                 <div class="stepper-bar">
                     <div class="stepper-seg active"></div>
@@ -691,16 +725,16 @@
                 </div>
 
                 <div>
-                    <span class="step-badge">STEP 01 · 거실 · 침실 촬영 스캔</span>
-                    <h1 class="step-heading">거실과 침실을 촬영해 공간 기준 저장</h1>
-                    <p class="step-desc">실내가 어두워도 야간 밝기 증폭으로 촬영 가능하며, 촬영 후 원본 배경은 즉시 파기됩니다.</p>
+                    <span class="step-badge">STEP 01 · 거실 · 침실 가구 인식 및 공간 기준</span>
+                    <h1 class="step-heading">침대·쇼파·의자 인식 후 공간 기준 저장</h1>
+                    <p class="step-desc">거실·침실 가구(침대, 쇼파, 의자)를 인식해 공간 기준을 저장합니다.</p>
                 </div>
 
                 <div class="canvas-box">
                     <video id="setupVideo" autoplay playsinline muted class="hidden night-boost"></video>
                     <canvas id="roomScanCanvas"></canvas>
                     <div id="scanFlashOverlay" class="scan-flash"></div>
-                    <div id="camSourceBadge" class="overlay-tag left">선택 구역: 거실 촬영 대기</div>
+                    <div id="camSourceBadge" class="overlay-tag left">선택 구역: 거실 · 가구 대기</div>
                     <button type="button" id="btnSetupCamToggle" class="overlay-tag right">카메라 켜기</button>
                     <button type="button" id="btnToggleNightBoost1" class="overlay-tag night-btn">야간 저조도 보정: 켜짐</button>
                 </div>
@@ -708,28 +742,35 @@
                 <div class="room-capture-grid">
                     <button type="button" id="btnSelectLiving" class="room-capture-btn active">
                         <span style="font-size:13.5px; font-weight:900;">거실 구역</span>
-                        <span id="livingCaptureStatus" class="room-tag-status">촬영 전</span>
+                        <span id="livingCaptureStatus" class="room-tag-status">미저장</span>
                     </button>
                     <button type="button" id="btnSelectBedroom" class="room-capture-btn">
                         <span style="font-size:13.5px; font-weight:900;">침실 구역</span>
-                        <span id="bedroomCaptureStatus" class="room-tag-status">촬영 전</span>
+                        <span id="bedroomCaptureStatus" class="room-tag-status">미저장</span>
                     </button>
                 </div>
 
                 <div class="card-box">
-                    <div id="roomScanSummary" style="font-size:12px; font-weight:600; color:var(--slate-600); line-height:1.45;">
-                        <b>거실</b> 또는 <b>침실</b>을 선택한 뒤 아래 촬영 버튼을 누르면 기준이 저장되고 배경은 즉시 삭제됩니다.
+                    <div style="font-size:12px; font-weight:800; color:var(--slate-800);">인식 가구 선택(침대 · 쇼파 · 의자)</div>
+                    <div class="furniture-chips">
+                        <button type="button" class="f-chip active" data-furniture="침대">침대</button>
+                        <button type="button" class="f-chip active" data-furniture="쇼파">쇼파</button>
+                        <button type="button" class="f-chip active" data-furniture="의자">의자</button>
+                    </div>
+                    <div id="roomScanSummary" style="font-size:11.5px; font-weight:600; color:var(--slate-600); margin-top:6px;">
+                        침대·쇼파·의자 가구 인식을 확인한 뒤 저장 버튼을 눌러 주세요.
                     </div>
                 </div>
 
-                <button type="button" id="btnCaptureZone" class="btn-primary">거실 촬영 스캔 및 배경 파기</button>
+                <button type="button" id="btnCaptureZone" class="btn-primary">현재 구역 가구 인식 및 공간 저장</button>
 
                 <div class="btn-row">
-                    <button type="button" id="btnNextToStep2" class="btn-primary emerald">2단계 구역별 자세 세팅 →</button>
+                    <button type="button" id="btnStartObserveFromStep1" class="btn-primary emerald hidden" style="width:100%;">관찰시작</button>
+                    <button type="button" id="btnNextToStep2" class="btn-primary" style="width:100%;">2단계 걷기·눕기·앉은 자세 세팅 →</button>
                 </div>
             </section>
 
-            <!-- 2단계: 거실 / 침실 각각의 걷기 · 앉아있기 · 눕기 세팅 -->
+            <!-- 2단계: 사람 인식을 기본으로 한 걷기 · 눕기 · 앉은 자세 평균값 저장 -->
             <section id="step2Screen" class="step-screen hidden">
                 <div class="stepper-bar">
                     <div class="stepper-seg active"></div>
@@ -738,18 +779,18 @@
                 </div>
 
                 <div>
-                    <span class="step-badge">STEP 02 · 거실·침실 3대 자세 세팅</span>
-                    <h1 class="step-heading">거실 · 침실별 걷기 · 앉기 · 눕기 등록</h1>
-                    <p class="step-desc">사람 관절이 감지된 상태에서 서기·앉기·눕기 동작을 확인하고 기준을 저장합니다.</p>
+                    <span class="step-badge">STEP 02 · 사람인식 기반 자세 평균값 저장</span>
+                    <h1 class="step-heading">걷기 · 눕기 · 앉은 자세 평균 저장</h1>
+                    <p class="step-desc">사람 인식을 기본으로 하고 사람이 감지된 상태의 움직임만 평균값으로 저장합니다.</p>
                 </div>
 
                 <div class="room-capture-grid">
                     <button type="button" id="poseRoomLivingBtn" class="room-capture-btn active">
-                        <span style="font-size:13.5px; font-weight:900;">거실 자세 세팅</span>
+                        <span style="font-size:13.5px; font-weight:900;">거실 기준</span>
                         <span id="livingPoseCountBadge" class="room-tag-status">0 / 3 저장</span>
                     </button>
                     <button type="button" id="poseRoomBedroomBtn" class="room-capture-btn">
-                        <span style="font-size:13.5px; font-weight:900;">침실 자세 세팅</span>
+                        <span style="font-size:13.5px; font-weight:900;">침실 기준</span>
                         <span id="bedroomPoseCountBadge" class="room-tag-status">0 / 3 저장</span>
                     </button>
                 </div>
@@ -757,7 +798,7 @@
                 <div class="canvas-box" style="height:200px;">
                     <video id="poseVideo" autoplay playsinline muted class="hidden night-boost"></video>
                     <canvas id="posePreviewCanvas"></canvas>
-                    <div id="posePreviewBadge" class="overlay-tag left">관절 감지 대기 중</div>
+                    <div id="posePreviewBadge" class="overlay-tag left">사람 인식 대기 중</div>
                     <button type="button" id="btnPoseCamToggle" class="overlay-tag right">카메라 켜기</button>
                     <button type="button" id="btnToggleNightBoost2" class="overlay-tag night-btn">야간 저조도 보정: 켜짐</button>
                 </div>
@@ -766,23 +807,24 @@
                     <button type="button" id="poseBtnWalk" class="pose-btn active">
                         <span>걷기</span><span id="statusWalk" class="pose-status">미저장</span>
                     </button>
-                    <button type="button" id="poseBtnSit" class="pose-btn">
-                        <span>앉아있기</span><span id="statusSit" class="pose-status">미저장</span>
-                    </button>
                     <button type="button" id="poseBtnLie" class="pose-btn">
                         <span>눕기</span><span id="statusLie" class="pose-status">미저장</span>
                     </button>
+                    <button type="button" id="poseBtnSit" class="pose-btn">
+                        <span>앉은 자세</span><span id="statusSit" class="pose-status">미저장</span>
+                    </button>
                 </div>
 
-                <button type="button" id="btnSavePose" class="btn-primary">현재 구역 · 선택한 자세 기준 저장</button>
+                <button type="button" id="btnSavePose" class="btn-primary">사람 인식 움직임 평균값 저장</button>
 
                 <div class="btn-row">
+                    <button type="button" id="btnStartObserveFromStep2" class="btn-primary emerald hidden" style="width:100%;">관찰시작</button>
                     <button type="button" id="btnBackToStep1" class="btn-secondary" style="width:34%;">← 이전</button>
-                    <button type="button" id="btnNextToStep3" class="btn-primary emerald" style="width:66%;">3단계 스케줄·119·음량 설정 →</button>
+                    <button type="button" id="btnNextToStep3" class="btn-primary" style="width:66%;">3단계 스케줄·집위치·119 설정 →</button>
                 </div>
             </section>
 
-            <!-- 3단계: 스케줄 · 복약 · 야외활동 · 119 주소/나이/질병 · 스피커/마이크 점검 -->
+            <!-- 3단계: 스케줄 · 집 기준 위치 · 하루 리포트 · 119 정보 · 스피커/마이크 -->
             <section id="step3Screen" class="step-screen hidden">
                 <div class="stepper-bar">
                     <div class="stepper-seg active"></div>
@@ -791,9 +833,9 @@
                 </div>
 
                 <div>
-                    <span class="step-badge">STEP 03 · 스케줄 · 119 신고정보 · 스피커/마이크</span>
-                    <h1 class="step-heading">생활 스케줄 및 긴급 119 자동 신고 설정</h1>
-                    <p class="step-desc">위급 시 자동 전화 및 문자 발송을 위해 주소·나이·질병과 스피커/마이크 출력 상태를 확인합니다.</p>
+                    <span class="step-badge">STEP 03 · 집 기준 위치 · 하루 리포트 · 119</span>
+                    <h1 class="step-heading">생활 스케줄 · 집 기준 위치 · 긴급 신고</h1>
+                    <p class="step-desc">집 기준 위치추적과 하루 단위 리포트 전송, 평균 50% 이상 급변·낙상·무움직임 음성 확인을 설정합니다.</p>
                 </div>
 
                 <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
@@ -815,7 +857,17 @@
                 </div>
 
                 <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
-                    <div style="font-size:12.5px; font-weight:900; color:#be123c;">긴급전화 및 119 자동 신고 정보</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:12.5px; font-weight:900; color:var(--teal-900);">집 기준 위치추적</span>
+                        <button type="button" id="btnSetHomeLocation" class="mini-action-btn" style="background:var(--teal-800); color:#fff;">현재 위치를 집 기준으로 저장</button>
+                    </div>
+                    <div id="homeBaseInfo" style="font-size:11.5px; font-weight:700; color:var(--slate-600);">
+                        집 기준 위치: 미등록 (버튼을 누르면 현재 GPS를 집 기준으로 저장)
+                    </div>
+                </div>
+
+                <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
+                    <div style="font-size:12.5px; font-weight:900; color:#be123c;">긴급전화 · 하루 리포트 · 119 정보</div>
                     <div class="form-grid-2">
                         <div>
                             <label for="guardianPhone" class="field-label">지정 보호자 긴급전화</label>
@@ -828,183 +880,176 @@
                     </div>
                     <div>
                         <label for="seniorAddress" class="field-label">119 신고용 거주지 주소</label>
-                        <input id="seniorAddress" type="text" class="field-input" placeholder="예: 경기도 고양시 일산동구 성현로 00길 00, 101호" value="경기도 고양시 일산동구 성현로 (상세주소 입력)">
+                        <input id="seniorAddress" type="text" class="field-input" value="경기도 고양시 일산동구 성현로 (상세주소 입력)">
                     </div>
                     <div class="form-grid-2">
                         <div>
-                            <label for="seniorAge" class="field-label">대상자 나이 (연세)</label>
+                            <label for="seniorAge" class="field-label">대상자 나이</label>
                             <input id="seniorAge" type="number" class="field-input" value="78" min="50" max="120">
                         </div>
                         <div>
-                            <label for="weeklySendDay" class="field-label">주간 리포트 발송 요일</label>
-                            <select id="weeklySendDay" class="field-input">
-                                <option value="0">매주 일요일</option>
-                                <option value="1">매주 월요일</option>
-                                <option value="2">매주 화요일</option>
-                                <option value="3">매주 수요일</option>
-                                <option value="4">매주 목요일</option>
-                                <option value="5">매주 금요일</option>
-                                <option value="6">매주 토요일</option>
-                            </select>
+                            <label for="dailyReportTime" class="field-label">하루 리포트 전송 시각</label>
+                            <input id="dailyReportTime" type="time" class="field-input" value="20:00">
                         </div>
                     </div>
                     <div>
                         <label for="seniorDisease" class="field-label">평소 질병 및 복용약 정보</label>
-                        <input id="seniorDisease" type="text" class="field-input" placeholder="예: 고혈압, 당뇨, 혈압약 아침 복용" value="고혈압 · 당뇨 (아침 복약)">
+                        <input id="seniorDisease" type="text" class="field-input" value="고혈압 · 당뇨 (아침 복약)">
                     </div>
                 </div>
 
                 <div class="audio-check-box">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:12.5px; font-weight:900; color:var(--teal-900);">스피커폰 고출력(중간 이상) &amp; 마이크 음량 확인</span>
+                        <span style="font-size:12.5px; font-weight:900; color:var(--teal-900);">음성 질문·응답용 스피커 &amp; 마이크 확인</span>
                         <span id="audioReadyBadge" style="font-size:11px; font-weight:800; color:#059669;">스피커 출력: 최대(100%)</span>
                     </div>
                     <div class="mic-meter-bar">
                         <div id="micMeterFill" class="mic-meter-fill"></div>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <button type="button" id="btnTestSpeaker" class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">스피커 통화음량 출력 테스트</button>
-                        <button type="button" id="btnTestMic" class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">마이크 수음 감도 확인</button>
+                        <button type="button" id="btnTestSpeaker" class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">스피커 테스트</button>
+                        <button type="button" id="btnTestMic" class="btn-secondary" style="flex:1; padding:8px; font-size:12px;">마이크 테스트</button>
                     </div>
                 </div>
 
                 <div class="btn-row">
                     <button type="button" id="btnBackToStep2" class="btn-secondary" style="width:34%;">← 이전</button>
-                    <button type="button" id="btnCompleteSetup" class="btn-primary emerald" style="width:66%;">세팅 완료 및 실시간 케어 시작</button>
+                    <button type="button" id="btnStartObserveStep3" class="btn-primary emerald" style="width:66%;">관찰시작</button>
                 </div>
             </section>
 
-            <!-- 4단계: 실시간 모니터링 -->
+            <!-- 4단계: 실시간 관찰 -->
             <section id="monitorScreen" class="monitor-screen hidden">
                 <div class="monitor-top-bar">
                     <div class="dock-privacy-row">
-                        <button type="button" id="dockStatusBtn" class="pill-btn undocked">무충전 독립 동작 (스피커 고출력)</button>
+                        <button type="button" id="dockStatusBtn" class="pill-btn undocked">충전/독립 실행 연동 활성</button>
                         <button type="button" id="btnNightBoostMonitor" class="pill-btn privacy">야간 저조도 보정 ON</button>
                     </div>
                     <div class="sub-tab-bar">
-                        <button type="button" id="subTabMonitor" class="sub-tab-btn active">실시간 모니터링</button>
-                        <button type="button" id="subTabReport" class="sub-tab-btn">시간·주간 평균</button>
-                        <button type="button" id="subTabChat" class="sub-tab-btn">시니어 대화</button>
+                        <button type="button" id="subTabMonitor" class="sub-tab-btn active">실시간 관찰</button>
+                        <button type="button" id="subTabReport" class="sub-tab-btn">시간·하루 리포트</button>
+                        <button type="button" id="subTabChat" class="sub-tab-btn">시니어 음성대화</button>
                     </div>
                 </div>
 
-                <!-- 서브탭 1 -->
+                <!-- 서브탭 1: 실시간 관찰 -->
                 <div id="monitorTabContent" class="monitor-body">
-                    <div class="canvas-box" style="height:205px;">
+                    <div class="canvas-box" style="height:200px;">
                         <video id="monitorVideo" autoplay playsinline muted class="hidden night-boost"></video>
                         <canvas id="skeletonCanvas"></canvas>
-                        <div id="monitorPoseBadge" class="overlay-tag left">사람 관절 감지 대기 중</div>
+                        <div id="monitorPoseBadge" class="overlay-tag left">사람 인식 대기 중</div>
                         <button type="button" id="btnMonitorCamToggle" class="overlay-tag right">카메라 켜기</button>
                         <div class="coord-bar">
-                            <span id="coordReadout">관절(33): 사람 미감지</span>
-                            <span id="inactivityReadout">사지 미동 경과: 0초</span>
+                            <span id="coordReadout">사람인식: 대기 중</span>
+                            <span id="inactivityReadout">무움직임 경과: 0초</span>
                         </div>
                     </div>
 
                     <div class="phone-step-card">
                         <div>
-                            <div style="font-size:11px; font-weight:800; color:#6ee7b7;">휴대폰 소지 활동량 &amp; 복약/야외 스케줄</div>
-                            <div id="phoneStepReadout" style="font-size:14.5px; font-weight:900; color:#ffffff; margin-top:2px;">
-                                3,850보 · 복약 08:30 / 야외 14:00
+                            <div style="font-size:11px; font-weight:800; color:#6ee7b7;">집 기준 위치 &amp; 하루 이동 경로</div>
+                            <div id="locationStatusReadout" style="font-size:12.5px; font-weight:900; color:#ffffff; margin-top:2px;">
+                                집 기준 거리: 확인 중 · 오늘 경로 0지점
                             </div>
                         </div>
                         <div style="display:flex; gap:5px; flex-shrink:0;">
-                            <button type="button" id="btnEnableMotion" class="mini-action-btn">센서</button>
+                            <button type="button" id="btnRecordLocationNow" class="mini-action-btn">위치 기록</button>
                             <button type="button" id="btnAddSimSteps" class="mini-action-btn">+500보</button>
                         </div>
                     </div>
 
                     <div id="liveCompareStrip" class="compare-strip">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-weight:800; color:#6ee7b7;">정상활동 대비 변화율 (임계치 ±30%)</span>
-                            <span id="liveMatchRate" style="font-weight:900; color:#ffffff;">일치율 96% · 변화 +2%</span>
+                            <span style="font-weight:800; color:#6ee7b7;">평균값 대비 급변 기준 (±50% 이상 알림)</span>
+                            <span id="liveMatchRate" style="font-weight:900; color:#ffffff;">평균 대비 변화 0%</span>
                         </div>
                         <div id="liveCompareDetail" style="color:#cbd5e1; font-size:11px;">
-                            눕기·앉기는 정상 휴식으로 판별하며, 사지 무움직임·쓰러짐·기어감 감지 시 30초 간격 3회 음성 확인을 실행합니다.
+                            저장된 평균값 기준 시간 단위 누적 중 · 평균 50% 이상 급변·낙상·무움직임 시 음성 3회 확인 후 긴급 문자 발송
                         </div>
                     </div>
 
                     <div class="action-grid-2">
-                        <button type="button" id="btnSimNormalRest" class="mode-btn"><span>휴식</span><div><div style="font-size:12px; font-weight:800;">정상 앉기·눕기 (정상)</div></div></button>
-                        <button type="button" id="btnSim30Change" class="mode-btn warn-btn"><span>주의</span><div><div style="font-size:12px; font-weight:800; color:#fde68a;">활동 30% 이상 변화</div></div></button>
-                        <button type="button" id="btnSimLimbStill" class="mode-btn fall-btn"><span>미동</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">팔·손·다리 무움직임</div></div></button>
-                        <button type="button" id="btnSimFallCrawl" class="mode-btn fall-btn"><span>위급</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">쓰러짐 · 기어감 감지</div></div></button>
+                        <button type="button" id="btnSimNormalRest" class="mode-btn"><span>정상</span><div><div style="font-size:12px; font-weight:800;">평균 범위 내 활동</div></div></button>
+                        <button type="button" id="btnSim50Change" class="mode-btn warn-btn"><span>50%+</span><div><div style="font-size:12px; font-weight:800; color:#fde68a;">평균 50% 이상 급변</div></div></button>
+                        <button type="button" id="btnSimNoMove" class="mode-btn fall-btn"><span>무움직임</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">무움직임 음성 3회 확인</div></div></button>
+                        <button type="button" id="btnSimFall" class="mode-btn fall-btn"><span>낙상</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">낙상 음성 3회 확인</div></div></button>
                     </div>
 
                     <div class="log-card">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:11.5px; font-weight:800; color:#cbd5e1;">실시간 감지 · 3차 음성질의 · 119/보호자 발신 로그</span>
+                            <span style="font-size:11.5px; font-weight:800; color:#cbd5e1;">시간 단위 평균 · 음성 3회 확인 · 긴급 문자 로그</span>
                             <button type="button" id="btnClearLogs" style="background:none; border:none; color:#94a3b8; font-size:11px;">지우기</button>
                         </div>
                         <div id="eventLogList" class="log-list"></div>
                     </div>
                 </div>
 
-                <!-- 서브탭 2: 시간 단위 평균 저장 + 7일 주간 비교 + 지정 번호 주 1회 발송 -->
+                <!-- 서브탭 2: 시간 단위 평균 저장 + 하루 이동 경로 + 하루 단위 데이터 전송 -->
                 <div id="reportTabContent" class="report-tab-body hidden">
                     <div class="card-box" style="display:flex; flex-direction:column; gap:7px;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <label for="dateSelector" class="field-label" style="margin:0;">조회 일자 선택 (최근 7일 보관)</label>
-                            <span style="font-size:11px; font-weight:800; color:#0f766e;">시간 단위 평균 누적</span>
+                            <label for="dateSelector" class="field-label" style="margin:0;">조회 일자 선택 (하루 단위)</label>
+                            <span style="font-size:11px; font-weight:800; color:#0f766e;">시간 단위 평균 저장</span>
                         </div>
                         <select id="dateSelector" class="field-input"></select>
                     </div>
 
                     <div class="card-box">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
-                            <span style="font-size:13.5px; font-weight:900; color:#0f172a;">시간 단위 전체 평균 및 활동량 비교</span>
+                            <span style="font-size:13.5px; font-weight:900; color:#0f172a;">시간 단위 평균 및 하루 활동 요약</span>
                             <span id="selectedDateBadge" style="font-size:11.5px; font-weight:800; color:#0f766e;">오늘</span>
                         </div>
 
                         <div class="stat-grid-3">
                             <div class="stat-pill-box">
-                                <div id="repMatchScore" class="stat-val">96%</div>
-                                <div class="stat-lbl">시간평균 일치율</div>
+                                <div id="repAvgScore" class="stat-val">0.0</div>
+                                <div class="stat-lbl">시간당 평균 활동</div>
                             </div>
                             <div class="stat-pill-box">
-                                <div id="repActivityDiff" class="stat-val">+2%</div>
-                                <div class="stat-lbl">정상 대비 변화율</div>
+                                <div id="repChangePct" class="stat-val">0%</div>
+                                <div class="stat-lbl">평균 대비 변화율</div>
                             </div>
                             <div class="stat-pill-box">
-                                <div id="repPhoneSteps" class="stat-val">3,850보</div>
-                                <div class="stat-lbl">휴대폰 소지 걸음</div>
+                                <div id="repPhoneSteps" class="stat-val">0보</div>
+                                <div class="stat-lbl">하루 걸음</div>
                             </div>
                         </div>
 
-                        <div id="hourlyAvgSummary" style="margin-top:8px; padding:9px; border-radius:11px; background:#f0fdfa; border:1px solid #ccfbf1; font-size:11.5px; font-weight:700; color:#115e59; line-height:1.45;">
-                            시간 단위 평균 기록: 거실·침실 기준 대비 안정적 보행(37%) · 착석(33%) · 취침(30%) 유지
+                        <div id="hourlyBreakdownText" style="margin-top:8px; padding:9px; border-radius:11px; background:#f0fdfa; border:1px solid #ccfbf1; font-size:11.5px; font-weight:700; color:#115e59; line-height:1.45;">
+                            시간 단위 저장 기록이 아직 없습니다.
                         </div>
 
-                        <div id="repSummaryNote" style="margin-top:8px; padding:9px; border-radius:11px; background:#f1f5f9; font-size:11.5px; font-weight:700; color:#334155; line-height:1.45;">
-                            정상 범위 내 활동입니다.
+                        <div style="margin-top:8px;">
+                            <div style="font-size:12px; font-weight:800; color:var(--slate-800); margin-bottom:4px;">집 기준 하루 이동 경로</div>
+                            <div id="dailyRouteList" class="route-box">이동 경로 기록 없음</div>
                         </div>
                     </div>
 
                     <div class="card-box" style="display:flex; flex-direction:column; gap:7px;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13px; font-weight:900;">주 1회 리포트 및 119 등록 정보</span>
-                            <span id="weeklyScheduleInfo" style="font-size:11px; font-weight:800; color:#059669;">매주 일요일 발송</span>
+                            <span style="font-size:13px; font-weight:900;">하루 단위 데이터 전송</span>
+                            <span id="dailyReportScheduleText" style="font-size:11px; font-weight:800; color:#059669;">매일 20:00 기준</span>
                         </div>
-                        <div id="weeklyTargetInfo" style="font-size:11.5px; font-weight:700; color:#475569;">
-                            보호자: 010-0000-0000 / 119 등록: 경기도 고양시 일산동구...
+                        <div id="dailyTargetInfo" style="font-size:11.5px; font-weight:700; color:#475569;">
+                            수신 번호: 010-0000-0000 / 119 주소: 미입력
                         </div>
-                        <button type="button" id="btnSendWeeklyNow" class="btn-primary emerald">지정 번호로 주간 비교 리포트 지금 보내기</button>
+                        <button type="button" id="btnSendDailyNow" class="btn-primary emerald">하루 리포트 데이터 지금 전송</button>
                     </div>
                 </div>
 
-                <!-- 서브탭 3: 시니어 대화 -->
+                <!-- 서브탭 3: 시니어 음성대화 -->
                 <div id="chatTabContent" class="chat-tab-body hidden">
                     <div id="chatStream" class="chat-stream">
                         <div class="bubble-row-ai">
                             <div class="ai-avatar">AI</div>
-                            <div class="bubble-ai">안녕하세요, 어르신. 스피커 음량이 크게 설정되어 있습니다. 불편하신 곳이나 약 드실 시간을 말씀해 주세요.</div>
+                            <div class="bubble-ai">안녕하세요, 어르신. 음성 질문과 응답 확인이 준비되어 있습니다. 불편하신 곳이나 약 드실 시간을 말씀해 주세요.</div>
                         </div>
                     </div>
                     <div class="chat-footer">
                         <div class="quick-chip-row">
-                            <button type="button" id="chipOk" class="quick-chip">"괜찮아" 응답</button>
+                            <button type="button" id="chipOk" class="quick-chip">"괜찮아" 음성응답</button>
                             <button type="button" id="chipPain" class="quick-chip">"아퍼" 긴급호출</button>
-                            <button type="button" id="chipMed" class="quick-chip">약 먹는 시간 확인</button>
+                            <button type="button" id="chipMed" class="quick-chip">약 먹는 시간</button>
                         </div>
                         <div style="display:flex; gap:8px;">
                             <input id="chatInput" type="text" class="field-input" placeholder="음성 대신 직접 입력...">
@@ -1014,39 +1059,39 @@
                 </div>
             </section>
 
-            <!-- 30초 간격 × 3차례 음성 질의 및 음성 인식 응답 판별 모달 -->
+            <!-- 낙상 / 무움직임 / 평균 50% 이상 급변 시 3회 음성 질문 및 응답 확인 모달 -->
             <div id="fallAlertModal" class="overlay-modal fall-theme hidden">
                 <div class="card-modal-box" style="text-align:center;">
-                    <div id="alertBadgeType" style="font-size:14px; font-weight:900; color:#e11d48;">긴급 음성 상태 확인 (1/3차 질의)</div>
-                    <h2 id="alertModalHeading" style="font-size:20px; font-weight:900; margin:8px 0;">괜찮으세요? 이상 없으세요?<br>어디 불편하신가요?</h2>
+                    <div id="alertBadgeType" style="font-size:14px; font-weight:900; color:#e11d48;">음성 상태 확인 (1 / 3회 질문)</div>
+                    <h2 id="alertModalHeading" style="font-size:20px; font-weight:900; margin:8px 0;">괜찮으세요? 어디 불편하신가요?</h2>
                     <p id="alertModalDesc" style="font-size:13.5px; color:#334155; line-height:1.45; margin:6px 0 10px 0;">
-                        30초 간격으로 총 3차례 질문합니다.<br>
-                        다음 질문/긴급 발신까지 <span id="fallCountdownSec" style="font-weight:900; color:#e11d48; font-size:20px;">30</span>초 남았습니다.
+                        음성으로 3회 질문하고 대답을 확인합니다.<br>
+                        다음 확인까지 <span id="fallCountdownSec" style="font-weight:900; color:#e11d48; font-size:20px;">20</span>초 남았습니다.
                     </p>
 
                     <div id="voiceListenBox" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:8px; margin-bottom:10px; font-size:12px; font-weight:700; color:#0f766e;">
-                        안내 음성 출력 후 마이크가 자동으로 켜집니다...
+                        음성 질문 출력 후 마이크 대답을 듣습니다...
                     </div>
 
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-                        <button type="button" id="btnVoicePositive" class="btn-primary emerald" style="font-size:13.5px;">"네, 괜찮아" (정상 해제)</button>
-                        <button type="button" id="btnVoiceNegative" class="btn-primary" style="background:#e11d48; font-size:13.5px;">"아퍼 / 아니" (즉시 신고)</button>
+                        <button type="button" id="btnVoicePositive" class="btn-primary emerald" style="font-size:13.5px;">"괜찮아" 응답확인</button>
+                        <button type="button" id="btnVoiceNegative" class="btn-primary" style="background:#e11d48; font-size:13.5px;">"아퍼/도움" 긴급문자</button>
                     </div>
-                    <button type="button" id="btnFallNow" class="btn-secondary" style="width:100%; background:#fee2e2; color:#991b1b; font-size:13px;">무응답 즉시 보호자 + 119 전화·문자 발신</button>
+                    <button type="button" id="btnFallNow" class="btn-secondary" style="width:100%; background:#fee2e2; color:#991b1b; font-size:13px;">3회 확인 후 즉시 긴급 문자 발송</button>
                 </div>
             </div>
 
-            <!-- 긴급 발신 완료 및 원터치 확인 모달 -->
+            <!-- 긴급 문자 및 119 연계 모달 -->
             <div id="emergencySentModal" class="overlay-modal fall-theme hidden">
                 <div class="card-modal-box" style="text-align:center;">
-                    <div style="font-size:14px; font-weight:900; color:#e11d48;">긴급 신고 및 보호자 알림 실행됨</div>
-                    <h2 style="font-size:20px; font-weight:900; margin:8px 0;">119 및 보호자 긴급 연결</h2>
+                    <div style="font-size:14px; font-weight:900; color:#e11d48;">긴급 문자 발송 및 119 연결</div>
+                    <h2 style="font-size:20px; font-weight:900; margin:8px 0;">긴급 알림 실행됨</h2>
                     <p id="emergencySentSummary" style="font-size:12.5px; color:#334155; background:#fff1f2; border:1px solid #fecdd3; border-radius:12px; padding:10px; text-align:left; line-height:1.5; margin-bottom:12px;"></p>
 
                     <div style="display:flex; flex-direction:column; gap:8px;">
-                        <a id="directCall119Link" href="tel:119" class="btn-primary" style="background:#e11d48; text-decoration:none;">119 긴급전화 바로 걸기</a>
                         <a id="directSmsGuardianLink" href="sms:01000000000" class="btn-primary emerald" style="text-decoration:none;">보호자 긴급 문자 창 열기</a>
-                        <button type="button" id="btnCloseEmergencySent" class="btn-secondary" style="width:100%;">상황 종료 및 모니터링 복귀</button>
+                        <a id="directCall119Link" href="tel:119" class="btn-primary" style="background:#e11d48; text-decoration:none;">119 긴급전화 걸기</a>
+                        <button type="button" id="btnCloseEmergencySent" class="btn-secondary" style="width:100%;">관찰 화면으로 복귀</button>
                     </div>
                 </div>
             </div>
@@ -1055,7 +1100,7 @@
             <div id="safeRecoveryOverlay" class="overlay-modal hidden">
                 <div class="card-modal-box">
                     <h2 style="font-size:18px; font-weight:900; margin:0 0 10px 0;">상태 복구</h2>
-                    <button type="button" id="btnRecoverKeep" class="btn-primary emerald" style="margin-bottom:8px;">현재 설정으로 화면 복구</button>
+                    <button type="button" id="btnRecoverKeep" class="btn-primary emerald" style="margin-bottom:8px;">현재 설정 유지 복구</button>
                     <button type="button" id="btnRecoverReset" class="btn-secondary" style="width:100%; margin-bottom:8px;">초기화 후 1단계로 이동</button>
                     <button type="button" id="btnCloseRecoveryModal" class="btn-secondary" style="width:100%;">닫기</button>
                 </div>
@@ -1067,9 +1112,8 @@
     <canvas id="motionWorkCanvas" width="96" height="72" style="display:none;"></canvas>
 
     <script>
-        const STORAGE_KEY = 'senior_skeleton_weekly_v10';
+        const STORAGE_KEY = 'senior_care_daily_v1';
         const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
-        const BASELINE_PROFILE = { walk: 35, sit: 35, lie: 30 };
 
         function formatDateKey(dateObj) {
             const y = dateObj.getFullYear();
@@ -1078,91 +1122,54 @@
             return y + '-' + m + '-' + d;
         }
 
-        function createSeedWeeklyRecords() {
-            const records = {};
-            const now = new Date();
-            const samples = [
-                { walk: 36, sit: 34, lie: 30, steps: 4120, alerts: 0 },
-                { walk: 33, sit: 37, lie: 30, steps: 3680, alerts: 0 },
-                { walk: 38, sit: 32, lie: 30, steps: 4450, alerts: 0 },
-                { walk: 31, sit: 36, lie: 33, steps: 3520, alerts: 0 },
-                { walk: 35, sit: 35, lie: 30, steps: 4010, alerts: 0 },
-                { walk: 34, sit: 36, lie: 30, steps: 3910, alerts: 0 },
-                { walk: 37, sit: 33, lie: 30, steps: 3850, alerts: 0 }
-            ];
-
-            for (let i = 6; i >= 0; i--) {
-                const dt = new Date(now);
-                dt.setDate(now.getDate() - i);
-                const key = formatDateKey(dt);
-                const s = samples[6 - i];
-                records[key] = {
-                    date: key,
-                    dayName: DAY_NAMES[dt.getDay()],
-                    walkCount: s.walk,
-                    sitCount: s.sit,
-                    lieCount: s.lie,
-                    phoneSteps: s.steps,
-                    alertCount: s.alerts,
-                    deviationSent: false,
-                    hourlyStats: {}
-                };
-            }
-            return records;
-        }
-
-        function enforceSevenDayRetention(recordsMap) {
-            const result = {};
-            const now = new Date();
-            for (let i = 6; i >= 0; i--) {
-                const dt = new Date(now);
-                dt.setDate(now.getDate() - i);
-                const key = formatDateKey(dt);
-                result[key] = recordsMap[key] || {
-                    date: key,
-                    dayName: DAY_NAMES[dt.getDay()],
-                    walkCount: 35,
-                    sitCount: 35,
-                    lieCount: 30,
-                    phoneSteps: 3800,
-                    alertCount: 0,
-                    deviationSent: false,
-                    hourlyStats: {}
-                };
-                if (!result[key].hourlyStats) result[key].hourlyStats = {};
-            }
-            return result;
+        function createDailyRecord(dateKey, dayName) {
+            return {
+                date: dateKey,
+                dayName: dayName,
+                phoneSteps: 0,
+                alertCount: 0,
+                hourlyAvg: {},   // { '09시': { count: 3, sumMotion: 45, avgMotion: 15, walk: 1, lie: 1, sit: 1 } }
+                routes: []       // { time, lat, lng, distFromHomeM, label }
+            };
         }
 
         function loadState() {
+            const today = new Date();
+            const todayKey = formatDateKey(today);
             const fallback = {
                 step: 1,
                 monitoring: false,
                 subTab: 'monitor',
                 selectedRoomZone: 'living',
-                roomCaptures: { living: false, bedroom: false },
+                roomCaptures: {
+                    living: { saved: false, furniture: ['침대', '쇼파', '의자'] },
+                    bedroom: { saved: false, furniture: ['침대', '쇼파', '의자'] }
+                },
+                selectedFurniture: ['침대', '쇼파', '의자'],
                 poseEditRoom: 'living',
                 selectedPose: 'walk',
-                calibrated: {
-                    living: { walk: false, sit: false, lie: false },
-                    bedroom: { walk: false, sit: false, lie: false }
+                // 각 자세별 평균 움직임 저장값
+                poseAverages: {
+                    walk: { samples: 0, sum: 0, avg: 0 },
+                    lie: { samples: 0, sum: 0, avg: 0 },
+                    sit: { samples: 0, sum: 0, avg: 0 }
                 },
                 sleepStart: '22:00',
                 medTime: '08:30',
                 outdoorTime: '14:00',
+                dailyReportTime: '20:00',
                 guardianPhone: '010-0000-0000',
                 emergency119Phone: '119',
                 seniorAddress: '경기도 고양시 일산동구 성현로 (상세주소 입력)',
                 seniorAge: 78,
                 seniorDisease: '고혈압 · 당뇨 (아침 복약)',
-                dailyStepGoal: 4000,
-                weeklySendDay: 0,
-                lastWeeklySentDate: '',
+                homeLocation: null, // { lat, lng, savedAt }
                 nightBoost: true,
-                docked: false,
-                simPose: 'walk',
+                simMode: 'normal',
                 logs: [],
-                dailyRecords: createSeedWeeklyRecords()
+                dailyRecords: {
+                    [todayKey]: createDailyRecord(todayKey, DAY_NAMES[today.getDay()])
+                }
             };
 
             try {
@@ -1170,12 +1177,21 @@
                 if (!raw) return fallback;
                 const parsed = JSON.parse(raw);
                 const merged = Object.assign({}, fallback, parsed);
-                merged.roomCaptures = Object.assign({ living: false, bedroom: false }, parsed.roomCaptures || {});
-                merged.calibrated = {
-                    living: Object.assign({ walk: false, sit: false, lie: false }, parsed.calibrated && parsed.calibrated.living),
-                    bedroom: Object.assign({ walk: false, sit: false, lie: false }, parsed.calibrated && parsed.calibrated.bedroom)
+                merged.roomCaptures = {
+                    living: Object.assign({ saved: false, furniture: ['침대', '쇼파', '의자'] }, parsed.roomCaptures && parsed.roomCaptures.living),
+                    bedroom: Object.assign({ saved: false, furniture: ['침대', '쇼파', '의자'] }, parsed.roomCaptures && parsed.roomCaptures.bedroom)
                 };
-                merged.dailyRecords = enforceSevenDayRetention(merged.dailyRecords || createSeedWeeklyRecords());
+                merged.poseAverages = {
+                    walk: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.walk),
+                    lie: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.lie),
+                    sit: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.sit)
+                };
+                if (!merged.dailyRecords || typeof merged.dailyRecords !== 'object') {
+                    merged.dailyRecords = {};
+                }
+                if (!merged.dailyRecords[todayKey]) {
+                    merged.dailyRecords[todayKey] = createDailyRecord(todayKey, DAY_NAMES[today.getDay()]);
+                }
                 return merged;
             } catch (_) {
                 return fallback;
@@ -1187,62 +1203,71 @@
         let cameraTarget = null;
         let cameraBusy = false;
 
-        let motionWorkCanvas = document.getElementById('motionWorkCanvas');
-        let motionWorkCtx = motionWorkCanvas ? motionWorkCanvas.getContext('2d', { willReadFrequently: true }) : null;
+        const motionWorkCanvas = document.getElementById('motionWorkCanvas');
+        const motionWorkCtx = motionWorkCanvas ? motionWorkCanvas.getContext('2d', { willReadFrequently: true }) : null;
         let prevMotionFrame = null;
         let lastMotionSampleAt = 0;
         let motionLoopId = null;
 
-        let detectedPerson = {
-            found: false,
-            source: '대기 중',
-            poseLabel: '미감지',
-            motionPct: 0,
+        // 사람 인식 상태 (사람인식을 기본으로 함)
+        let personDetection = {
+            personDetected: false,
+            motionScore: 0,
             box: null,
             landmarks: null,
-            poseType: 'walk'
+            poseType: 'walk' // 'walk' | 'lie' | 'sit'
         };
 
         let mpPose = null;
         let mpPoseReady = false;
         let mpPoseBusy = false;
         let lastMpSentAt = 0;
-        let lastPoseSeenAt = 0;
-        let prevHipCenter = null;
+        let lastPersonSeenAt = 0;
+        let prevHipPos = null;
 
-        let alertCheckTimer = null;
-        let alertAttemptCount = 0;
-        let alertSecRemaining = 30;
+        let noMoveSeconds = 0;
+        let noMoveInterval = null;
+        let alertTimer = null;
+        let alertQuestionIndex = 0;
+        let alertCountdown = 20;
         let speechRecognizer = null;
-        let isSpeakingTts = false;
+        let isSpeaking = false;
 
         let toastTimer = null;
-        let limbStillSeconds = 0;
-        let limbWatcherInterval = null;
-        let motionActive = false;
-        let lastStepAccelTime = 0;
-        let micTestStream = null;
-        let micTestAnim = null;
+        let micStream = null;
+        let micAnim = null;
 
         function saveState() {
             try {
-                state.dailyRecords = enforceSevenDayRetention(state.dailyRecords);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             } catch (_) {}
         }
 
-        function syncStep3InputsToState() {
-            const sleepEl = document.getElementById('sleepStart');
-            if (!sleepEl) return;
-            state.sleepStart = sleepEl.value || state.sleepStart;
-            state.medTime = document.getElementById('medTime').value || state.medTime;
-            state.outdoorTime = document.getElementById('outdoorTime').value || state.outdoorTime;
-            state.guardianPhone = document.getElementById('guardianPhone').value || state.guardianPhone;
-            state.emergency119Phone = document.getElementById('emergency119Phone').value || state.emergency119Phone;
-            state.seniorAddress = document.getElementById('seniorAddress').value || state.seniorAddress;
-            state.seniorAge = Number(document.getElementById('seniorAge').value) || state.seniorAge;
-            state.seniorDisease = document.getElementById('seniorDisease').value || state.seniorDisease;
-            state.weeklySendDay = Number(document.getElementById('weeklySendDay').value) || 0;
+        function getTodayRecord() {
+            const now = new Date();
+            const key = formatDateKey(now);
+            if (!state.dailyRecords[key]) {
+                state.dailyRecords[key] = createDailyRecord(key, DAY_NAMES[now.getDay()]);
+            }
+            return state.dailyRecords[key];
+        }
+
+        function hasBaselineSaved() {
+            const roomsSaved = !!(state.roomCaptures.living.saved && state.roomCaptures.bedroom.saved);
+            const posesSaved = !!(
+                state.poseAverages.walk.samples > 0 &&
+                state.poseAverages.lie.samples > 0 &&
+                state.poseAverages.sit.samples > 0
+            );
+            return roomsSaved && posesSaved;
+        }
+
+        function updateObserveButtonsVisibility() {
+            const show = hasBaselineSaved();
+            ['btnStartObserveFromStep1', 'btnStartObserveFromStep2'].forEach((id) => {
+                const btn = document.getElementById(id);
+                if (btn) btn.classList.toggle('hidden', !show);
+            });
         }
 
         function showToast(msg) {
@@ -1251,40 +1276,39 @@
             el.textContent = msg;
             el.classList.remove('hidden');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
         }
 
-        function speakLoud(text, onEndCallback) {
+        function speakVoice(text, onDone) {
             if (!('speechSynthesis' in window)) {
-                isSpeakingTts = false;
-                if (typeof onEndCallback === 'function') onEndCallback();
+                isSpeaking = false;
+                if (typeof onDone === 'function') onDone();
                 return;
             }
             try {
                 window.speechSynthesis.cancel();
-                isSpeakingTts = true;
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = 'ko-KR';
-                utter.volume = 1.0;
-                utter.rate = 0.92;
-                utter.pitch = 1.05;
-                const finish = () => {
-                    isSpeakingTts = false;
-                    if (typeof onEndCallback === 'function') onEndCallback();
+                isSpeaking = true;
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ko-KR';
+                u.volume = 1.0;
+                u.rate = 0.95;
+                const done = () => {
+                    isSpeaking = false;
+                    if (typeof onDone === 'function') onDone();
                 };
-                utter.onend = finish;
-                utter.onerror = finish;
-                window.speechSynthesis.speak(utter);
+                u.onend = done;
+                u.onerror = done;
+                window.speechSynthesis.speak(u);
             } catch (_) {
-                isSpeakingTts = false;
-                if (typeof onEndCallback === 'function') onEndCallback();
+                isSpeaking = false;
+                if (typeof onDone === 'function') onDone();
             }
         }
 
         function addLog(text, type) {
             const t = new Date().toTimeString().slice(0, 8);
             state.logs.unshift({ t, text, type: type || 'ok' });
-            if (state.logs.length > 35) state.logs.pop();
+            if (state.logs.length > 40) state.logs.pop();
             saveState();
             renderLogs();
         }
@@ -1293,7 +1317,7 @@
             const el = document.getElementById('eventLogList');
             if (!el) return;
             if (!state.logs.length) {
-                el.innerHTML = '<div style="color:#64748b;">기록된 이벤트가 없습니다.</div>';
+                el.innerHTML = '<div style="color:#64748b;">기록된 로그가 없습니다.</div>';
                 return;
             }
             el.innerHTML = state.logs.map((x) => {
@@ -1302,433 +1326,500 @@
             }).join('');
         }
 
+        // 1단계: 가구(침대·쇼파·의자) 인식 및 공간 기준 저장
         function selectRoomZone(zone) {
             state.selectedRoomZone = zone;
             saveState();
-            updateRoomCaptureUI();
-            renderCanvas('walk');
+            updateRoomUI();
+            renderCanvas();
         }
 
-        function triggerScanFlash() {
-            const flashEl = document.getElementById('scanFlashOverlay');
-            if (!flashEl) return;
-            flashEl.classList.add('active');
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    flashEl.classList.remove('active');
-                });
-            });
-        }
-
-        function captureCurrentRoomZone() {
-            const zone = state.selectedRoomZone || 'living';
-            const zoneName = zone === 'living' ? '거실' : '침실';
-            triggerScanFlash();
-
-            state.roomCaptures[zone] = true;
+        function toggleFurnitureChip(btn) {
+            const name = btn.dataset.furniture;
+            btn.classList.toggle('active');
+            const activeList = Array.from(document.querySelectorAll('.f-chip.active')).map((b) => b.dataset.furniture);
+            state.selectedFurniture = activeList.length ? activeList : ['침대', '쇼파', '의자'];
             saveState();
-            updateRoomCaptureUI();
-            renderCanvas('walk');
-
-            addLog('1단계 ' + zoneName + ' 촬영 스캔 저장 (원본 배경 파기)', 'ok');
-            speakLoud(zoneName + ' 촬영 스캔을 저장하고 원본 배경을 파기했습니다.');
-            showToast(zoneName + ' 촬영 기준이 저장되었습니다. (원본 배경 파기됨)');
-
-            if (zone === 'living' && !state.roomCaptures.bedroom) {
-                setTimeout(() => selectRoomZone('bedroom'), 450);
-            }
+            updateRoomUI();
         }
 
-        function updateRoomCaptureUI() {
-            const isLiving = (state.selectedRoomZone || 'living') === 'living';
-            const livingDone = !!state.roomCaptures.living;
-            const bedroomDone = !!state.roomCaptures.bedroom;
+        function saveCurrentRoomSpace() {
+            const zone = state.selectedRoomZone || 'living';
+            const zoneKo = zone === 'living' ? '거실' : '침실';
+            const flash = document.getElementById('scanFlashOverlay');
+            if (flash) {
+                flash.classList.add('active');
+                requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove('active')));
+            }
 
-            const btnLiv = document.getElementById('btnSelectLiving');
-            const btnBed = document.getElementById('btnSelectBedroom');
-            if (btnLiv) {
-                btnLiv.classList.toggle('active', isLiving);
-                btnLiv.classList.toggle('done', livingDone);
-            }
-            if (btnBed) {
-                btnBed.classList.toggle('active', !isLiving);
-                btnBed.classList.toggle('done', bedroomDone);
-            }
+            state.roomCaptures[zone] = {
+                saved: true,
+                furniture: state.selectedFurniture.slice()
+            };
+            saveState();
+            updateRoomUI();
+            updateObserveButtonsVisibility();
+            renderCanvas();
+
+            addLog('1단계 ' + zoneKo + ' 공간 기준 저장 (가구: ' + state.selectedFurniture.join(', ') + ')', 'ok');
+            speakVoice(zoneKo + ' 가구 기준 공간이 저장되었습니다.');
+            showToast(zoneKo + ' 공간 기준이 저장되었습니다.');
+        }
+
+        function updateRoomUI() {
+            const isLiv = (state.selectedRoomZone || 'living') === 'living';
+            const livSaved = !!state.roomCaptures.living.saved;
+            const bedSaved = !!state.roomCaptures.bedroom.saved;
+
+            document.getElementById('btnSelectLiving').classList.toggle('active', isLiv);
+            document.getElementById('btnSelectBedroom').classList.toggle('active', !isLiv);
+            document.getElementById('btnSelectLiving').classList.toggle('done', livSaved);
+            document.getElementById('btnSelectBedroom').classList.toggle('done', bedSaved);
 
             const stLiv = document.getElementById('livingCaptureStatus');
             const stBed = document.getElementById('bedroomCaptureStatus');
-            if (stLiv) {
-                stLiv.textContent = livingDone ? '촬영 저장됨' : '촬영 전';
-                stLiv.classList.toggle('done', livingDone);
-            }
-            if (stBed) {
-                stBed.textContent = bedroomDone ? '촬영 저장됨' : '촬영 전';
-                stBed.classList.toggle('done', bedroomDone);
-            }
+            stLiv.textContent = livSaved ? '저장됨' : '미저장';
+            stLiv.classList.toggle('done', livSaved);
+            stBed.textContent = bedSaved ? '저장됨' : '미저장';
+            stBed.classList.toggle('done', bedSaved);
 
-            const captureBtn = document.getElementById('btnCaptureZone');
-            if (captureBtn) {
-                captureBtn.textContent = isLiving ? '거실 촬영 스캔 및 배경 파기' : '침실 촬영 스캔 및 배경 파기';
-            }
-
-            const badge = document.getElementById('camSourceBadge');
-            if (badge && !cameraStream) {
-                const isCaptured = isLiving ? livingDone : bedroomDone;
-                badge.textContent = (isLiving ? '거실' : '침실') + (isCaptured ? ' · 촬영 저장됨' : ' · 촬영 대기 중');
-            }
-
-            const summary = document.getElementById('roomScanSummary');
-            if (summary) {
-                if (livingDone && bedroomDone) {
-                    summary.innerHTML = '<strong style="color:#059669;">거실 · 침실 촬영 완료</strong> · 두 공간의 기준이 저장되었으며 원본 배경은 파기되었습니다.';
-                } else {
-                    summary.innerHTML = '<b>거실</b> 또는 <b>침실</b>을 선택한 뒤 촬영 버튼을 누르면 기준이 저장되고 배경은 즉시 삭제됩니다.';
-                }
-            }
+            document.getElementById('btnCaptureZone').textContent =
+                (isLiv ? '거실' : '침실') + ' 가구(' + state.selectedFurniture.join('/') + ') 인식 및 공간 저장';
+            document.getElementById('camSourceBadge').textContent =
+                (isLiv ? '거실' : '침실') + ' · 가구: ' + state.selectedFurniture.join(', ');
+            document.getElementById('roomScanSummary').textContent =
+                '거실(' + (livSaved ? '저장됨' : '미저장') + ') · 침실(' + (bedSaved ? '저장됨' : '미저장') + ') / 대상 가구: ' + state.selectedFurniture.join(', ');
         }
 
-        function toggleNightBoost() {
-            state.nightBoost = !state.nightBoost;
+        // 2단계: 사람 인식을 기본으로 하고 사람이 감지된 상태의 움직임만 평균값으로 저장
+        function selectPoseRoom(room) {
+            state.poseEditRoom = room;
             saveState();
-            updateNightBoostUI();
-            renderCanvas(state.monitoring ? state.simPose : state.selectedPose);
-            showToast(state.nightBoost ? '야간 저조도 밝기 증폭이 켜졌습니다.' : '야간 저조도 보정이 꺼졌습니다.');
+            updatePoseUI();
         }
 
-        function updateNightBoostUI() {
-            const on = !!state.nightBoost;
-            ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
-                const v = document.getElementById(id);
-                if (v) v.classList.toggle('night-boost', on);
-            });
-            const b1 = document.getElementById('btnToggleNightBoost1');
-            const b2 = document.getElementById('btnToggleNightBoost2');
-            const b3 = document.getElementById('btnNightBoostMonitor');
-            if (b1) b1.textContent = '야간 저조도 보정: ' + (on ? '켜짐' : '꺼짐');
-            if (b2) b2.textContent = '야간 저조도 보정: ' + (on ? '켜짐' : '꺼짐');
-            if (b3) b3.textContent = '야간 저조도 보정 ' + (on ? 'ON' : 'OFF');
-        }
-
-        function selectPoseRoom(roomKey) {
-            state.poseEditRoom = roomKey;
+        function selectPoseType(pose) {
+            state.selectedPose = pose;
             saveState();
-            updatePoseCalibrationUI();
-            renderCanvas(state.selectedPose);
+            updatePoseUI();
         }
 
-        function selectPosePreview(p) {
-            state.selectedPose = p;
-            saveState();
-            updatePoseCalibrationUI();
-            renderCanvas(p);
-        }
-
-        function saveCurrentPoseCalibration() {
-            if (!cameraStream || !detectedPerson.found) {
-                showToast('사람 관절이나 움직임이 먼저 감지되어야 자세 기준을 저장할 수 있습니다.');
-                addLog('자세 저장 보류: 사람 관절/움직임 미감지', 'warn');
+        function savePoseAverageFromPerson() {
+            if (!cameraStream || !personDetection.personDetected) {
+                showToast('사람이 먼저 인식되어야 자세 움직임 평균값을 저장할 수 있습니다.');
+                addLog('자세 저장 보류: 사람 미인식', 'warn');
                 return;
             }
 
-            const room = state.poseEditRoom || 'living';
             const pose = state.selectedPose || 'walk';
-            state.calibrated[room][pose] = true;
-            saveState();
-            updatePoseCalibrationUI();
+            const room = state.poseEditRoom || 'living';
+            const motionVal = Math.max(5, personDetection.motionScore || 12);
+            const pAvg = state.poseAverages[pose];
+            pAvg.samples += 1;
+            pAvg.sum += motionVal;
+            pAvg.avg = Math.round((pAvg.sum / pAvg.samples) * 10) / 10;
 
-            const roomName = room === 'living' ? '거실' : '침실';
-            const poseNames = { walk: '걷기', sit: '앉아있기', lie: '눕기' };
-            addLog('2단계 기준 저장 완료 [' + detectedPerson.source + ' · ' + detectedPerson.poseLabel + ']: [' + roomName + '] ' + poseNames[pose], 'ok');
-            speakLoud(roomName + ' ' + poseNames[pose] + ' 감지 기준 데이터를 저장했습니다.');
-            showToast(roomName + ' · ' + poseNames[pose] + ' 기준이 저장되었습니다.');
+            saveState();
+            updatePoseUI();
+            updateObserveButtonsVisibility();
+
+            const poseKo = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[pose];
+            const roomKo = room === 'living' ? '거실' : '침실';
+            addLog('2단계 [' + roomKo + '·' + poseKo + '] 평균값 저장: ' + pAvg.avg + ' (샘플 ' + pAvg.samples + '회)', 'ok');
+            speakVoice(roomKo + ' ' + poseKo + ' 평균값 ' + pAvg.avg + '이 저장되었습니다.');
+            showToast(poseKo + ' 평균값(' + pAvg.avg + ')이 저장되었습니다.');
         }
 
-        function updatePoseCalibrationUI() {
-            const room = state.poseEditRoom || 'living';
-            const isLiv = room === 'living';
+        function updatePoseUI() {
+            const isLiv = (state.poseEditRoom || 'living') === 'living';
+            document.getElementById('poseRoomLivingBtn').classList.toggle('active', isLiv);
+            document.getElementById('poseRoomBedroomBtn').classList.toggle('active', !isLiv);
 
-            const livBtn = document.getElementById('poseRoomLivingBtn');
-            const bedBtn = document.getElementById('poseRoomBedroomBtn');
-            if (livBtn) livBtn.classList.toggle('active', isLiv);
-            if (bedBtn) bedBtn.classList.toggle('active', !isLiv);
+            const savedCount = ['walk', 'lie', 'sit'].filter((k) => state.poseAverages[k].samples > 0).length;
+            const badgeText = savedCount + ' / 3 저장';
+            document.getElementById('livingPoseCountBadge').textContent = badgeText;
+            document.getElementById('bedroomPoseCountBadge').textContent = badgeText;
 
-            const livDoneCnt = Object.values(state.calibrated.living).filter(Boolean).length;
-            const bedDoneCnt = Object.values(state.calibrated.bedroom).filter(Boolean).length;
-            const livBadge = document.getElementById('livingPoseCountBadge');
-            const bedBadge = document.getElementById('bedroomPoseCountBadge');
-            if (livBadge) {
-                livBadge.textContent = livDoneCnt + ' / 3 저장';
-                livBadge.classList.toggle('done', livDoneCnt === 3);
-            }
-            if (bedBadge) {
-                bedBadge.textContent = bedDoneCnt + ' / 3 저장';
-                bedBadge.classList.toggle('done', bedDoneCnt === 3);
-            }
-
-            ['walk', 'sit', 'lie'].forEach((k) => {
+            ['walk', 'lie', 'sit'].forEach((k) => {
                 const cap = k.charAt(0).toUpperCase() + k.slice(1);
                 const btn = document.getElementById('poseBtn' + cap);
                 const st = document.getElementById('status' + cap);
                 if (btn) btn.classList.toggle('active', k === state.selectedPose);
                 if (st) {
-                    const done = !!state.calibrated[room][k];
-                    st.textContent = done ? '저장됨' : '미저장';
-                    st.classList.toggle('done', done);
+                    const avgObj = state.poseAverages[k];
+                    st.textContent = avgObj.samples > 0 ? '평균 ' + avgObj.avg : '미저장';
+                    st.classList.toggle('done', avgObj.samples > 0);
                 }
             });
 
-            const roomName = isLiv ? '거실' : '침실';
-            const poseNames = { walk: '걷기', sit: '앉아있기', lie: '눕기' };
-            const previewBadge = document.getElementById('posePreviewBadge');
-            if (previewBadge) {
-                previewBadge.textContent = detectedPerson.found
-                    ? roomName + ' 관절 감지됨 (' + detectedPerson.poseLabel + ') · 목표: ' + poseNames[state.selectedPose]
-                    : roomName + ' 사람 관절 감지 대기 중 · 목표: ' + poseNames[state.selectedPose];
-            }
+            const poseKo = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[state.selectedPose];
+            document.getElementById('posePreviewBadge').textContent = personDetection.personDetected
+                ? '사람 인식됨 · ' + poseKo + ' 저장 준비 완료'
+                : '사람 인식 대기 중 · ' + poseKo;
         }
 
-        function testSpeakerOutput() {
-            speakLoud('스피커 통화 음량 출력 테스트입니다. 어르신께 질문 음성이 크게 잘 들리는지 확인해 주세요.');
-            showToast('스피커 최대 음량으로 안내 음성을 출력했습니다.');
+        // 평균값 기준 시간 단위 데이터 저장 및 50% 이상 급변 감지
+        function getOverallPoseBaseline() {
+            const vals = ['walk', 'lie', 'sit'].map((k) => state.poseAverages[k].avg).filter((v) => v > 0);
+            if (!vals.length) return 15;
+            return vals.reduce((a, b) => a + b, 0) / vals.length;
         }
 
-        function stopMicTest() {
-            if (micTestStream) {
-                micTestStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
-                micTestStream = null;
-            }
-            if (micTestAnim) {
-                cancelAnimationFrame(micTestAnim);
-                micTestAnim = null;
-            }
-            const btn = document.getElementById('btnTestMic');
-            const fill = document.getElementById('micMeterFill');
-            if (btn) btn.textContent = '마이크 수음 감도 확인';
-            if (fill) fill.style.width = '15%';
-        }
+        function recordHourlyObservation(motionVal, poseType) {
+            if (!personDetection.personDetected) return;
 
-        async function testMicrophoneSensitivity() {
-            if (micTestStream) {
-                stopMicTest();
-                showToast('마이크 테스트를 중지했습니다.');
-                return;
-            }
-
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                micTestStream = stream;
-                document.getElementById('btnTestMic').textContent = '마이크 테스트 중지';
-                showToast('말씀해 보세요. 초록색 막대가 움직이면 마이크가 정상입니다.');
-
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                const ctx = new AudioCtx();
-                const src = ctx.createMediaStreamSource(stream);
-                const analyser = ctx.createAnalyser();
-                analyser.fftSize = 256;
-                src.connect(analyser);
-                const data = new Uint8Array(analyser.frequencyBinCount);
-
-                function loop() {
-                    if (!micTestStream) return;
-                    analyser.getByteFrequencyData(data);
-                    let sum = 0;
-                    for (let i = 0; i < data.length; i++) sum += data[i];
-                    const avg = sum / data.length;
-                    const pct = Math.min(100, Math.max(12, Math.round(avg * 2.2)));
-                    const fill = document.getElementById('micMeterFill');
-                    if (fill) fill.style.width = pct + '%';
-                    micTestAnim = requestAnimationFrame(loop);
-                }
-                loop();
-            } catch (_) {
-                showToast('마이크 권한을 허용해 주시면 음성 응답 인식이 작동합니다.');
-            }
-        }
-
-        function recordPoseMovement(poseType, fromLiveDetection) {
             const now = new Date();
-            const todayKey = formatDateKey(now);
+            const rec = getTodayRecord();
             const hourKey = String(now.getHours()).padStart(2, '0') + '시';
-            state.dailyRecords = enforceSevenDayRetention(state.dailyRecords);
-            const rec = state.dailyRecords[todayKey];
-            if (!rec) return;
 
-            if (!rec.hourlyStats[hourKey]) {
-                rec.hourlyStats[hourKey] = { samples: 0, walk: 0, sit: 0, lie: 0 };
+            if (!rec.hourlyAvg[hourKey]) {
+                rec.hourlyAvg[hourKey] = { count: 0, sumMotion: 0, avgMotion: 0, walk: 0, lie: 0, sit: 0 };
             }
-            const hStat = rec.hourlyStats[hourKey];
-            hStat.samples += 1;
-
+            const h = rec.hourlyAvg[hourKey];
+            h.count += 1;
+            h.sumMotion += motionVal;
+            h.avgMotion = Math.round((h.sumMotion / h.count) * 10) / 10;
             if (poseType === 'walk') {
-                rec.walkCount += fromLiveDetection ? 1 : 2;
-                rec.phoneSteps += fromLiveDetection ? 5 : 35;
-                hStat.walk += 1;
-                resetLimbStillTimer();
-            } else if (poseType === 'sit') {
-                rec.sitCount += fromLiveDetection ? 1 : 2;
-                hStat.sit += 1;
-                resetLimbStillTimer();
+                h.walk += 1;
+                rec.phoneSteps += 4;
             } else if (poseType === 'lie') {
-                rec.lieCount += fromLiveDetection ? 1 : 2;
-                hStat.lie += 1;
-                resetLimbStillTimer();
-            } else if (poseType === 'fall' || poseType === 'limbstill') {
-                rec.alertCount += 1;
+                h.lie += 1;
+            } else {
+                h.sit += 1;
             }
 
-            const comp = calculateBaselineComparison(rec);
+            const baseline = getOverallPoseBaseline();
+            const diffPct = Math.round(((h.avgMotion - baseline) / Math.max(1, baseline)) * 100);
+            const absDiff = Math.abs(diffPct);
+
             saveState();
-            updateLiveComparisonStrip(comp);
-            updatePhoneStepCard();
-            populateDateSelector(todayKey);
-            checkAndTrigger30PercentDeviation(rec, comp, false);
-        }
+            updateMonitorMetrics(h.avgMotion, diffPct);
+            populateDateSelector(rec.date);
 
-        function calculateBaselineComparison(rec) {
-            const total = Math.max(1, rec.walkCount + rec.sitCount + rec.lieCount);
-            const walkPct = Math.round((rec.walkCount / total) * 100);
-            const sitPct = Math.round((rec.sitCount / total) * 100);
-            const liePct = Math.max(0, 100 - walkPct - sitPct);
-            const restPct = sitPct + liePct;
-
-            const relativeChangePct = Math.round(((walkPct - BASELINE_PROFILE.walk) / BASELINE_PROFILE.walk) * 100);
-            const absChange = Math.abs(relativeChangePct);
-            const penalty = Math.round((Math.abs(walkPct - BASELINE_PROFILE.walk) + Math.abs(sitPct - BASELINE_PROFILE.sit) + Math.abs(liePct - BASELINE_PROFILE.lie)) * 0.5) + (rec.alertCount * 12);
-            const matchScore = Math.max(30, Math.min(100, 100 - penalty));
-            const activityText = (relativeChangePct >= 0 ? '+' : '') + relativeChangePct + '%';
-            const isOver30Change = absChange >= 30;
-
-            return {
-                walkPct,
-                sitPct,
-                liePct,
-                restPct,
-                matchScore,
-                activityText,
-                isOver30Change,
-                alertCount: rec.alertCount,
-                phoneSteps: rec.phoneSteps || 0
-            };
-        }
-
-        function checkAndTrigger30PercentDeviation(rec, comp, forceSend) {
-            if (comp.isOver30Change && (!rec.deviationSent || forceSend)) {
-                rec.deviationSent = true;
-                saveState();
-                const msg = '[AI 시니어 홈케어 이상활동 문자]\n' +
-                    '평상시 정상활동 대비 ' + comp.activityText + ' (30% 이상 변화)가 감지되었습니다.\n' +
-                    '- 주소: ' + state.seniorAddress + '\n' +
-                    '- 대상자: ' + state.seniorAge + '세 / 지병: ' + state.seniorDisease;
-                addLog('정상활동 30% 이상 변화(' + comp.activityText + ') -> 보호자 문자 발송', 'warn');
-                speakLoud('평상시 활동량과 30퍼센트 이상 차이가 있어 보호자에게 안내 문자를 보냅니다.');
-                dispatchSmsToNumber(state.guardianPhone, '30% 이상 변화 문자', msg);
+            if (absDiff >= 50 && state.simMode !== 'normal') {
+                startVoiceThreeQuestions('평균값 대비 ' + diffPct + '% 급변 감지');
             }
         }
 
-        function simulate30PercentActivityChange() {
-            const todayKey = formatDateKey(new Date());
-            const rec = state.dailyRecords[todayKey];
-            if (!rec) return;
-            rec.walkCount = 18;
-            rec.sitCount = 52;
-            rec.lieCount = 30;
-            const comp = calculateBaselineComparison(rec);
-            saveState();
-            updateLiveComparisonStrip(comp);
-            populateDateSelector(todayKey);
-            checkAndTrigger30PercentDeviation(rec, comp, true);
+        function updateMonitorMetrics(currentAvg, diffPct) {
+            const over50 = Math.abs(diffPct) >= 50;
+            document.getElementById('liveCompareStrip').classList.toggle('warn', over50);
+            document.getElementById('liveMatchRate').textContent =
+                '평균 ' + currentAvg + ' · 변화 ' + (diffPct >= 0 ? '+' : '') + diffPct + '%';
         }
 
-        function updateLiveComparisonStrip(comp) {
-            const strip = document.getElementById('liveCompareStrip');
-            const rateEl = document.getElementById('liveMatchRate');
-            if (strip) strip.classList.toggle('warn', comp.isOver30Change);
-            if (rateEl) {
-                rateEl.textContent = '일치율 ' + comp.matchScore + '% · 변화 ' + comp.activityText;
-                rateEl.style.color = comp.isOver30Change ? '#fde68a' : '#ffffff';
-            }
+        // 집 기준 위치추적 및 하루 이동 경로 저장
+        function distanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const toRad = (d) => (d * Math.PI) / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         }
 
-        function updatePhoneStepCard() {
-            const todayKey = formatDateKey(new Date());
-            const rec = state.dailyRecords[todayKey];
-            const el = document.getElementById('phoneStepReadout');
-            if (!rec || !el) return;
-            el.textContent = (rec.phoneSteps || 0).toLocaleString() + '보 · 복약 ' + state.medTime + ' / 야외 ' + state.outdoorTime;
-        }
-
-        function addPhoneSteps(count) {
-            const todayKey = formatDateKey(new Date());
-            const rec = state.dailyRecords[todayKey];
-            if (!rec) return;
-            rec.phoneSteps = (rec.phoneSteps || 0) + count;
-            resetLimbStillTimer();
-            saveState();
-            updatePhoneStepCard();
-            populateDateSelector(todayKey);
-            addLog('휴대폰 소지 활동량 +' + count + '보 누적', 'ok');
-            showToast('휴대폰 소지 걸음 수 +' + count + '보가 기록되었습니다.');
-        }
-
-        async function enablePhoneMotionSensor() {
-            if (motionActive) {
-                showToast('모션 센서가 이미 활성화되어 있습니다.');
+        function saveHomeBaseLocation() {
+            if (!navigator.geolocation) {
+                showToast('이 기기에서 위치추적을 지원하지 않습니다.');
                 return;
             }
-            try {
-                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-                    const res = await DeviceMotionEvent.requestPermission();
-                    if (res !== 'granted') return;
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    state.homeLocation = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude,
+                        savedAt: new Date().toLocaleTimeString('ko-KR')
+                    };
+                    saveState();
+                    updateHomeLocationUI();
+                    recordCurrentLocationToRoute('집 기준 위치 설정');
+                    showToast('현재 위치가 집 기준으로 저장되었습니다.');
+                },
+                () => {
+                    // GPS 권한 미허용 시 기본 테스트 좌표 저장
+                    state.homeLocation = { lat: 37.6584, lng: 126.8320, savedAt: new Date().toLocaleTimeString('ko-KR') };
+                    saveState();
+                    updateHomeLocationUI();
+                    recordCurrentLocationToRoute('집 기준 위치 저장');
+                    showToast('집 기준 위치가 저장되었습니다.');
                 }
-                window.addEventListener('devicemotion', (e) => {
-                    const acc = e.accelerationIncludingGravity;
-                    if (!acc) return;
-                    const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
-                    const now = Date.now();
-                    if (mag > 12.2 && now - lastStepAccelTime > 450) {
-                        lastStepAccelTime = now;
-                        const rec = state.dailyRecords[formatDateKey(new Date())];
-                        if (rec) {
-                            rec.phoneSteps += 1;
-                            resetLimbStillTimer();
-                            updatePhoneStepCard();
-                        }
-                    }
-                });
-                motionActive = true;
-                document.getElementById('btnEnableMotion').textContent = '센서 활성';
-                showToast('휴대폰 소지 활동량 센서가 연동되었습니다.');
-            } catch (_) {
-                showToast('[+500보] 버튼으로 활동량을 기록할 수 있습니다.');
+            );
+        }
+
+        function recordCurrentLocationToRoute(customLabel) {
+            const rec = getTodayRecord();
+            const nowTime = new Date().toTimeString().slice(0, 8);
+
+            const applyPoint = (lat, lng) => {
+                const dist = state.homeLocation ? distanceMeters(state.homeLocation.lat, state.homeLocation.lng, lat, lng) : 0;
+                const label = customLabel || (dist <= 30 ? '집 내부/근처' : '집에서 ' + dist + 'm 이동');
+                rec.routes.push({ time: nowTime, lat: lat.toFixed(5), lng: lng.toFixed(5), distFromHomeM: dist, label });
+                saveState();
+                updateHomeLocationUI();
+                populateDateSelector(rec.date);
+                addLog('이동 경로 저장: ' + nowTime + ' · ' + label, 'ok');
+            };
+
+            if (!navigator.geolocation) {
+                const baseLat = state.homeLocation ? state.homeLocation.lat + 0.00015 : 37.6585;
+                const baseLng = state.homeLocation ? state.homeLocation.lng + 0.00015 : 126.8321;
+                applyPoint(baseLat, baseLng);
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => applyPoint(pos.coords.latitude, pos.coords.longitude),
+                () => {
+                    const baseLat = state.homeLocation ? state.homeLocation.lat + 0.0001 : 37.6585;
+                    const baseLng = state.homeLocation ? state.homeLocation.lng + 0.0001 : 126.8321;
+                    applyPoint(baseLat, baseLng);
+                }
+            );
+        }
+
+        function updateHomeLocationUI() {
+            const rec = getTodayRecord();
+            const homeText = document.getElementById('homeBaseInfo');
+            if (homeText) {
+                homeText.textContent = state.homeLocation
+                    ? '집 기준 위치: ' + state.homeLocation.lat.toFixed(4) + ', ' + state.homeLocation.lng.toFixed(4) + ' (' + state.homeLocation.savedAt + ')'
+                    : '집 기준 위치: 미등록';
+            }
+            const statusEl = document.getElementById('locationStatusReadout');
+            if (statusEl) {
+                const lastPt = rec.routes[rec.routes.length - 1];
+                const distTxt = lastPt ? lastPt.distFromHomeM + 'm (' + lastPt.label + ')' : (state.homeLocation ? '0m (집 기준)' : '집 기준 미설정');
+                statusEl.textContent = '집 기준: ' + distTxt + ' · 하루 경로 ' + rec.routes.length + '지점';
             }
         }
 
-        function startLimbStillWatcher() {
-            clearInterval(limbWatcherInterval);
-            limbStillSeconds = 0;
-            limbWatcherInterval = setInterval(() => {
+        // 낙상 또는 무움직임 시 음성 3회 질문 및 응답 확인 후 긴급 문자 발송
+        function startNoMoveWatcher() {
+            clearInterval(noMoveInterval);
+            noMoveSeconds = 0;
+            noMoveInterval = setInterval(() => {
                 if (!state.monitoring) return;
                 if (!document.getElementById('fallAlertModal').classList.contains('hidden')) return;
                 if (!document.getElementById('emergencySentModal').classList.contains('hidden')) return;
 
-                limbStillSeconds += 1;
+                noMoveSeconds += 1;
                 const el = document.getElementById('inactivityReadout');
-                if (el) el.textContent = '사지 미동 경과: ' + limbStillSeconds + '초';
+                if (el) el.textContent = '무움직임 경과: ' + noMoveSeconds + '초';
 
-                if (limbStillSeconds >= 60) {
-                    limbStillSeconds = 0;
-                    startThreeStageVoiceCheck('limbstill');
+                if (noMoveSeconds >= 60) {
+                    noMoveSeconds = 0;
+                    startVoiceThreeQuestions('60초 무움직임 감지');
                 }
             }, 1000);
         }
 
-        function resetLimbStillTimer() {
-            limbStillSeconds = 0;
+        function resetNoMoveTimer() {
+            noMoveSeconds = 0;
             const el = document.getElementById('inactivityReadout');
-            if (el) el.textContent = '사지 미동 경과: 0초';
+            if (el) el.textContent = '무움직임 경과: 0초';
         }
 
-        function initMediaPipePose() {
+        function startVoiceThreeQuestions(reason) {
+            state.simMode = 'alert';
+            getTodayRecord().alertCount += 1;
+            saveState();
+            document.getElementById('headerStatusDot').classList.add('danger');
+            document.getElementById('fallAlertModal').classList.remove('hidden');
+            alertQuestionIndex = 0;
+            runNextVoiceQuestion(reason);
+        }
+
+        function runNextVoiceQuestion(reason) {
+            stopSpeechRecognition();
+            alertQuestionIndex += 1;
+            if (alertQuestionIndex > 3) {
+                sendEmergencySmsNow(reason + ' · 음성 3회 질문 후 긴급 문자 발송');
+                return;
+            }
+
+            const voiceQuestions = [
+                '어르신, 괜찮으세요? 어디 불편하신 곳 있나요? 괜찮으면 괜찮다고 말씀해 주세요.',
+                '어르신, 두 번째 확인입니다. 괜찮으시면 네 또는 괜찮아라고 대답해 주세요.',
+                '어르신, 마지막 세 번째 확인입니다. 불편하시면 아퍼 또는 도와줘라고 말씀해 주세요.'
+            ];
+            const q = voiceQuestions[alertQuestionIndex - 1];
+
+            document.getElementById('alertBadgeType').textContent = '음성 상태 확인 (' + alertQuestionIndex + ' / 3회 질문)';
+            document.getElementById('alertModalHeading').textContent = q;
+            document.getElementById('voiceListenBox').textContent = '음성 질문 중... 끝난 뒤 대답을 음성으로 듣습니다.';
+            addLog('[' + alertQuestionIndex + '/3회 음성 질문] ' + q, 'warn');
+
+            speakVoice(q, () => {
+                if (!document.getElementById('fallAlertModal').classList.contains('hidden')) {
+                    document.getElementById('voiceListenBox').textContent = '음성 대답 듣는 중... ("괜찮아" / "아퍼·도와줘")';
+                    startSpeechRecognition(reason);
+                }
+            });
+
+            alertCountdown = 20;
+            document.getElementById('fallCountdownSec').textContent = String(alertCountdown);
+            clearInterval(alertTimer);
+            alertTimer = setInterval(() => {
+                alertCountdown -= 1;
+                document.getElementById('fallCountdownSec').textContent = String(Math.max(0, alertCountdown));
+                if (alertCountdown <= 0) {
+                    clearInterval(alertTimer);
+                    runNextVoiceQuestion(reason);
+                }
+            }, 1000);
+        }
+
+        function startSpeechRecognition(reason) {
+            stopSpeechRecognition();
+            if (isSpeaking) return;
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) return;
+            try {
+                speechRecognizer = new SR();
+                speechRecognizer.lang = 'ko-KR';
+                speechRecognizer.continuous = true;
+                speechRecognizer.interimResults = true;
+                speechRecognizer.onresult = (ev) => {
+                    if (isSpeaking) return;
+                    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                        const txt = (ev.results[i][0].transcript || '').trim();
+                        if (!txt) continue;
+                        document.getElementById('voiceListenBox').textContent = '음성 인식됨: "' + txt + '"';
+                        const clean = txt.replace(/\s+/g, '');
+                        if (['아퍼', '아파', '아프', '아니', '도와', '살려', '119', '힘들'].some((w) => clean.includes(w))) {
+                            sendEmergencySmsNow(reason + ' · 음성 대답("' + txt + '")');
+                        } else if (['괜찮', '네', '예', '응', '어', '이상없'].some((w) => clean.includes(w))) {
+                            confirmSafeByVoice(txt);
+                        }
+                    }
+                };
+                speechRecognizer.start();
+            } catch (_) {}
+        }
+
+        function stopSpeechRecognition() {
+            if (speechRecognizer) {
+                try { speechRecognizer.stop(); } catch (_) {}
+                speechRecognizer = null;
+            }
+        }
+
+        function confirmSafeByVoice(spoken) {
+            clearInterval(alertTimer);
+            stopSpeechRecognition();
+            state.simMode = 'normal';
+            resetNoMoveTimer();
+            document.getElementById('fallAlertModal').classList.add('hidden');
+            document.getElementById('headerStatusDot').classList.remove('danger');
+            addLog('음성 대답 확인("' + spoken + '") -> 정상 해제', 'ok');
+            speakVoice('괜찮으시다니 다행입니다. 계속 안전하게 살펴보겠습니다.');
+            showToast('음성으로 괜찮음 대답이 확인되었습니다.');
+        }
+
+        function sendEmergencySmsNow(reason) {
+            clearInterval(alertTimer);
+            stopSpeechRecognition();
+            document.getElementById('fallAlertModal').classList.add('hidden');
+
+            const rec = getTodayRecord();
+            const lastRoute = rec.routes[rec.routes.length - 1];
+            const locSummary = lastRoute ? lastRoute.label + ' (' + lastRoute.lat + ', ' + lastRoute.lng + ')' : state.seniorAddress;
+
+            const smsText = '[AI 시니어 홈케어 긴급 문자]\n' +
+                '상황: ' + reason + '\n' +
+                '위치: ' + locSummary + '\n' +
+                '주소: ' + state.seniorAddress + '\n' +
+                '대상자: ' + state.seniorAge + '세 / ' + state.seniorDisease;
+
+            const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
+            const clean119 = (state.emergency119Phone || '119').replace(/[^0-9+]/g, '');
+
+            document.getElementById('emergencySentSummary').innerHTML =
+                '<strong>상황:</strong> ' + reason + '<br>' +
+                '<strong>위치/주소:</strong> ' + locSummary + ' / ' + state.seniorAddress + '<br>' +
+                '<strong>대상자:</strong> ' + state.seniorAge + '세 · ' + state.seniorDisease;
+            document.getElementById('directSmsGuardianLink').href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(smsText);
+            document.getElementById('directCall119Link').href = 'tel:' + clean119;
+            document.getElementById('emergencySentModal').classList.remove('hidden');
+
+            addLog('긴급 문자 발송 -> ' + state.guardianPhone + ' (' + reason + ')', 'err');
+            speakVoice('위급 상황이 확인되어 보호자에게 긴급 문자를 보냅니다.');
+
+            if (cleanPhone) {
+                try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(smsText); } catch (_) {}
+            }
+        }
+
+        // 하루 단위 리포트 조회 및 하루 단위 데이터 전송
+        function populateDateSelector(preferredKey) {
+            const sel = document.getElementById('dateSelector');
+            if (!sel) return;
+            const keys = Object.keys(state.dailyRecords).sort().reverse();
+            const activeKey = preferredKey || sel.value || keys[0];
+            sel.innerHTML = keys.map((k, idx) => {
+                const r = state.dailyRecords[k];
+                return '<option value="' + k + '">' + k + ' (' + r.dayName + ')' + (idx === 0 ? ' · 오늘' : '') + '</option>';
+            }).join('');
+            if (keys.includes(activeKey)) sel.value = activeKey;
+            renderDailyReport(sel.value);
+        }
+
+        function renderDailyReport(dateKey) {
+            const rec = state.dailyRecords[dateKey];
+            if (!rec) return;
+
+            const hours = Object.keys(rec.hourlyAvg).sort();
+            const hourAvgs = hours.map((h) => rec.hourlyAvg[h].avgMotion);
+            const dayAvg = hourAvgs.length
+                ? Math.round((hourAvgs.reduce((a, b) => a + b, 0) / hourAvgs.length) * 10) / 10
+                : 0;
+            const base = getOverallPoseBaseline();
+            const changePct = dayAvg > 0 ? Math.round(((dayAvg - base) / Math.max(1, base)) * 100) : 0;
+
+            document.getElementById('selectedDateBadge').textContent = dateKey;
+            document.getElementById('repAvgScore').textContent = String(dayAvg);
+            document.getElementById('repChangePct').textContent = (changePct >= 0 ? '+' : '') + changePct + '%';
+            document.getElementById('repPhoneSteps').textContent = (rec.phoneSteps || 0).toLocaleString() + '보';
+
+            document.getElementById('hourlyBreakdownText').textContent = hours.length
+                ? hours.map((h) => h + ': 평균 ' + rec.hourlyAvg[h].avgMotion + ' (' + rec.hourlyAvg[h].count + '회)').join(' · ')
+                : '시간 단위 저장 기록이 아직 없습니다.';
+
+            const routeBox = document.getElementById('dailyRouteList');
+            routeBox.innerHTML = rec.routes.length
+                ? rec.routes.map((pt) => '<div>[' + pt.time + '] ' + pt.label + ' (' + pt.distFromHomeM + 'm)</div>').join('')
+                : '<div>오늘 저장된 이동 경로가 없습니다.</div>';
+
+            document.getElementById('dailyReportScheduleText').textContent = '매일 ' + state.dailyReportTime + ' 기준';
+            document.getElementById('dailyTargetInfo').textContent =
+                '전송 번호: ' + state.guardianPhone + ' / 집 기준: ' + (state.homeLocation ? '등록됨' : '미등록');
+        }
+
+        function sendDailyReportData() {
+            const rec = getTodayRecord();
+            const hours = Object.keys(rec.hourlyAvg).sort();
+            const avgTxt = hours.length
+                ? hours.map((h) => h + ' 평균 ' + rec.hourlyAvg[h].avgMotion).join(', ')
+                : '기록 없음';
+            const routeTxt = rec.routes.length
+                ? rec.routes.map((r) => r.time + ' ' + r.label).join(' -> ')
+                : '경로 없음';
+
+            const body = '[하루 시니어 홈케어 리포트 · ' + rec.date + ']\n' +
+                '걸음: ' + rec.phoneSteps + '보\n' +
+                '시간단위 평균: ' + avgTxt + '\n' +
+                '하루 이동경로: ' + routeTxt;
+
+            const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
+            addLog('하루 단위 리포트 데이터 전송 -> ' + state.guardianPhone, 'ok');
+            showToast('하루 단위 리포트 데이터를 전송합니다.');
+            if (cleanPhone) {
+                try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(body); } catch (_) {}
+            }
+        }
+
+        // 사람인식 기반 감지 루프 (사람이 인식된 상태의 움직임만 저장)
+        function initPoseEngine() {
             if (mpPose || typeof window.Pose === 'undefined') return;
             try {
                 mpPose = new window.Pose({
@@ -1738,21 +1829,20 @@
                     modelComplexity: 1,
                     smoothLandmarks: true,
                     enableSegmentation: false,
-                    minDetectionConfidence: 0.45,
-                    minTrackingConfidence: 0.45
+                    minDetectionConfidence: 0.5,
+                    minTrackingConfidence: 0.5
                 });
-                mpPose.onResults((results) => {
+                mpPose.onResults((res) => {
                     mpPoseBusy = false;
-                    if (results && results.poseLandmarks && results.poseLandmarks.length >= 25) {
-                        const lm = results.poseLandmarks;
-                        const coreIndices = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-                        let visibleCount = 0;
+                    if (res && res.poseLandmarks && res.poseLandmarks.length >= 25) {
+                        const lm = res.poseLandmarks;
+                        const core = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+                        let vis = 0;
                         let minX = 1, maxX = 0, minY = 1, maxY = 0;
-
-                        coreIndices.forEach((idx) => {
+                        core.forEach((idx) => {
                             const pt = lm[idx];
-                            if (pt && (pt.visibility === undefined || pt.visibility > 0.35)) {
-                                visibleCount += 1;
+                            if (pt && (pt.visibility === undefined || pt.visibility > 0.4)) {
+                                vis += 1;
                                 if (pt.x < minX) minX = pt.x;
                                 if (pt.x > maxX) maxX = pt.x;
                                 if (pt.y < minY) minY = pt.y;
@@ -1760,66 +1850,41 @@
                             }
                         });
 
-                        if (visibleCount >= 5) {
+                        if (vis >= 5) {
+                            const hip = lm[23] || lm[24];
+                            const sho = lm[11] || lm[12];
+                            const knee = lm[25] || lm[26];
                             const w = Math.max(0.08, maxX - minX);
                             const h = Math.max(0.08, maxY - minY);
-                            const lHip = lm[23], rHip = lm[24];
-                            const lSho = lm[11], rSho = lm[12];
-                            const lKnee = lm[25], rKnee = lm[26];
-                            const lAnk = lm[27], rAnk = lm[28];
 
-                            const hipX = lHip && rHip ? (lHip.x + rHip.x) * 0.5 : (lHip ? lHip.x : (rHip ? rHip.x : 0.5));
-                            const hipY = lHip && rHip ? (lHip.y + rHip.y) * 0.5 : (lHip ? lHip.y : (rHip ? rHip.y : 0.5));
-                            const shoY = lSho && rSho ? (lSho.y + rSho.y) * 0.5 : (lSho ? lSho.y : (rSho ? rSho.y : hipY - 0.2));
-                            const kneeY = lKnee && rKnee ? (lKnee.y + rKnee.y) * 0.5 : (lKnee ? lKnee.y : (rKnee ? rKnee.y : hipY + 0.15));
-                            const ankY = lAnk && rAnk ? (lAnk.y + rAnk.y) * 0.5 : (lAnk ? lAnk.y : (rAnk ? rAnk.y : kneeY + 0.15));
-
-                            let dispPct = 0;
-                            if (prevHipCenter) {
-                                const dist = Math.hypot(hipX - prevHipCenter.x, hipY - prevHipCenter.y);
-                                dispPct = Math.min(100, Math.round(dist * 450));
+                            let moveScore = 8;
+                            if (hip && prevHipPos) {
+                                const d = Math.hypot(hip.x - prevHipPos.x, hip.y - prevHipPos.y);
+                                moveScore = Math.min(100, Math.max(4, Math.round(d * 600)));
                             }
-                            prevHipCenter = { x: hipX, y: hipY };
+                            if (hip) prevHipPos = { x: hip.x, y: hip.y };
 
-                            let inferredPose = 'walk';
-                            let poseKo = '서기/걷기';
-                            const torsoLen = Math.max(0.05, Math.abs(hipY - shoY));
-                            const hipToAnkle = Math.abs(ankY - hipY);
+                            let pType = 'walk';
+                            if (w > h * 1.18) pType = 'lie';
+                            else if (hip && sho && knee && Math.abs(knee.y - hip.y) < Math.abs(hip.y - sho.y) * 0.55) pType = 'sit';
 
-                            if (w > h * 1.15 || (torsoLen < 0.08 && w > 0.35)) {
-                                inferredPose = 'lie';
-                                poseKo = '눕기/기울어짐';
-                            } else if (hipToAnkle < torsoLen * 0.72 || Math.abs(kneeY - hipY) < torsoLen * 0.45) {
-                                inferredPose = 'sit';
-                                poseKo = '앉아있기';
-                            } else {
-                                inferredPose = 'walk';
-                                poseKo = dispPct >= 4 ? '걷기·움직임' : '서기';
-                            }
-
-                            lastPoseSeenAt = Date.now();
-                            detectedPerson = {
-                                found: true,
-                                source: '관절(MediaPipe)',
-                                poseLabel: poseKo,
-                                motionPct: Math.max(dispPct, detectedPerson.motionPct),
+                            lastPersonSeenAt = Date.now();
+                            personDetection = {
+                                personDetected: true,
+                                motionScore: moveScore,
                                 box: { x: minX, y: minY, w, h },
                                 landmarks: lm,
-                                poseType: state.simPose === 'fall' ? 'fall' : inferredPose
+                                poseType: pType
                             };
-
-                            if (dispPct >= 4) {
-                                resetLimbStillTimer();
-                            }
+                            resetNoMoveTimer();
 
                             if (state.monitoring) {
-                                const badgeEl = document.getElementById('monitorPoseBadge');
-                                const coordEl = document.getElementById('coordReadout');
-                                if (badgeEl) badgeEl.textContent = '관절 감지됨 · ' + poseKo;
-                                if (coordEl) coordEl.textContent = '관절(' + visibleCount + '점) · ' + poseKo + (dispPct >= 4 ? ' (움직임)' : '');
-                                if (dispPct >= 3) recordPoseMovement(inferredPose, true);
+                                const pLabel = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[pType];
+                                document.getElementById('monitorPoseBadge').textContent = '사람 인식됨 · ' + pLabel;
+                                document.getElementById('coordReadout').textContent = '사람인식(' + vis + '점) · 움직임 ' + moveScore;
+                                recordHourlyObservation(moveScore, pType);
                             } else if (state.step === 2) {
-                                updatePoseCalibrationUI();
+                                updatePoseUI();
                             }
                         }
                     }
@@ -1830,487 +1895,140 @@
             }
         }
 
-        function startMotionDetectionLoop() {
-            initMediaPipePose();
+        function startDetectionLoop() {
+            initPoseEngine();
             if (motionLoopId) cancelAnimationFrame(motionLoopId);
 
-            function tick(now) {
+            function frameLoop(now) {
                 if (cameraStream && motionWorkCtx && motionWorkCanvas) {
-                    const activeVideoId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
-                    const vEl = document.getElementById(activeVideoId);
-                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 200) {
+                    const vidId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
+                    const vEl = document.getElementById(vidId);
+                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 250) {
                         lastMotionSampleAt = now;
-                        motionWorkCtx.drawImage(vEl, 0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
-                        const curr = motionWorkCtx.getImageData(0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
 
-                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 220) {
+                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 260) {
                             lastMpSentAt = now;
                             mpPoseBusy = true;
                             mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
                         }
 
-                        const poseFresh = (Date.now() - lastPoseSeenAt) < 1200;
+                        motionWorkCtx.drawImage(vEl, 0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
+                        const curr = motionWorkCtx.getImageData(0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
+                        const freshPerson = (Date.now() - lastPersonSeenAt) < 1200;
 
-                        if (prevMotionFrame) {
-                            let diffCount = 0;
-                            let minX = motionWorkCanvas.width, maxX = 0, minY = motionWorkCanvas.height, maxY = 0;
+                        if (!freshPerson && prevMotionFrame) {
+                            let diff = 0;
                             const d1 = curr.data;
                             const d2 = prevMotionFrame.data;
-                            const w = motionWorkCanvas.width;
-                            const h = motionWorkCanvas.height;
-
                             for (let i = 0; i < d1.length; i += 4) {
-                                const delta = Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]);
-                                if (delta > 65) {
-                                    const idx = i / 4;
-                                    const x = idx % w;
-                                    const y = Math.floor(idx / w);
-                                    diffCount += 1;
-                                    if (x < minX) minX = x;
-                                    if (x > maxX) maxX = x;
-                                    if (y < minY) minY = y;
-                                    if (y > maxY) maxY = y;
+                                if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 75) {
+                                    diff += 1;
                                 }
                             }
-
-                            const pct = Math.min(100, Math.round((diffCount / (w * h)) * 380));
-                            if (diffCount >= 35 && pct >= 3) {
-                                resetLimbStillTimer();
-                                if (!poseFresh) {
-                                    const box = {
-                                        x: minX / w,
-                                        y: minY / h,
-                                        w: Math.max(0.12, (maxX - minX) / w),
-                                        h: Math.max(0.16, (maxY - minY) / h)
-                                    };
-                                    const nextPose = state.simPose === 'fall' ? 'fall' : (box.w > box.h * 1.25 ? 'lie' : 'walk');
-                                    const labelKo = nextPose === 'lie' ? '누움/가로 움직임' : '사람 움직임';
-                                    detectedPerson = {
-                                        found: true,
-                                        source: '움직임 감지',
-                                        poseLabel: labelKo,
-                                        motionPct: pct,
-                                        box,
-                                        landmarks: null,
-                                        poseType: nextPose
-                                    };
-                                    if (state.monitoring) {
-                                        const badgeEl = document.getElementById('monitorPoseBadge');
-                                        const coordEl = document.getElementById('coordReadout');
-                                        if (badgeEl) badgeEl.textContent = '움직임 감지됨 (' + pct + '%)';
-                                        if (coordEl) coordEl.textContent = '움직임 감지 ' + pct + '% · ' + labelKo;
-                                        recordPoseMovement(nextPose, true);
-                                    } else if (state.step === 2) {
-                                        updatePoseCalibrationUI();
-                                    }
-                                } else {
-                                    detectedPerson.motionPct = pct;
-                                }
-                            } else if (!poseFresh) {
-                                detectedPerson = {
-                                    found: false,
-                                    source: '대기 중',
-                                    poseLabel: '미감지',
-                                    motionPct: pct,
-                                    box: null,
-                                    landmarks: null,
-                                    poseType: state.simPose
-                                };
+                            const score = Math.min(100, Math.round((diff / (motionWorkCanvas.width * motionWorkCanvas.height)) * 350));
+                            if (diff >= 45 && score >= 5) {
+                                personDetection.personDetected = true;
+                                personDetection.motionScore = score;
+                                resetNoMoveTimer();
                                 if (state.monitoring) {
-                                    const badgeEl = document.getElementById('monitorPoseBadge');
-                                    const coordEl = document.getElementById('coordReadout');
-                                    if (badgeEl) badgeEl.textContent = '사람 관절 감지 대기 중';
-                                    if (coordEl) coordEl.textContent = '관절(33): 사람 미감지';
+                                    document.getElementById('monitorPoseBadge').textContent = '사람 움직임 인식됨';
+                                    document.getElementById('coordReadout').textContent = '사람인식 · 움직임 ' + score;
+                                    recordHourlyObservation(score, personDetection.poseType);
                                 } else if (state.step === 2) {
-                                    updatePoseCalibrationUI();
+                                    updatePoseUI();
+                                }
+                            } else {
+                                personDetection.personDetected = false;
+                                personDetection.motionScore = 0;
+                                personDetection.box = null;
+                                personDetection.landmarks = null;
+                                if (state.monitoring) {
+                                    document.getElementById('monitorPoseBadge').textContent = '사람 인식 대기 중';
+                                    document.getElementById('coordReadout').textContent = '사람인식: 대기 중';
+                                } else if (state.step === 2) {
+                                    updatePoseUI();
                                 }
                             }
                         }
                         prevMotionFrame = curr;
                     }
-                    renderCanvas(detectedPerson.found ? detectedPerson.poseType : state.simPose);
+                    renderCanvas();
                 }
-                motionLoopId = requestAnimationFrame(tick);
+                motionLoopId = requestAnimationFrame(frameLoop);
             }
 
-            motionLoopId = requestAnimationFrame(tick);
+            motionLoopId = requestAnimationFrame(frameLoop);
         }
 
-        function startThreeStageVoiceCheck(type) {
-            state.simPose = 'fall';
-            document.getElementById('headerStatusDot').classList.add('danger');
+        function renderCanvas() {
+            const canvasId = state.monitoring ? 'skeletonCanvas' : (state.step === 2 ? 'posePreviewCanvas' : 'roomScanCanvas');
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(240, Math.round(rect.width || 360));
+            const h = Math.max(150, Math.round(rect.height || 200));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, w, h);
 
-            const titleText = type === 'limbstill'
-                ? '팔·손·다리 움직임 없음 감지'
-                : '갑작스러운 쓰러짐 · 기어감(이상행동) 감지';
-
-            document.getElementById('monitorPoseBadge').textContent = '경고: ' + titleText;
-            document.getElementById('coordReadout').textContent = '관절(33): 긴급 자세 이상 감지됨';
-            renderCanvas('fall');
-            recordPoseMovement(type, false);
-
-            alertAttemptCount = 0;
-            document.getElementById('fallAlertModal').classList.remove('hidden');
-            runNextVoiceQuestion();
-        }
-
-        function runNextVoiceQuestion() {
-            stopVoiceRecognitionListener();
-            alertAttemptCount += 1;
-            if (alertAttemptCount > 3) {
-                triggerFullEmergencyCallAndSms('3차례 질문 무응답');
+            if (!cameraStream) {
+                ctx.fillStyle = '#0b1320';
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('카메라를 켜면 사람 및 가구를 인식합니다', w * 0.5, h * 0.5);
                 return;
             }
 
-            const questions = [
-                '괜찮으세요? 이상 없으세요? 어디 불편하신가요?',
-                '어르신, 대답이 없으십니다. 괜찮으신가요? 어디 불편하신 곳 있으신가요?',
-                '마지막 확인입니다. 괜찮으시면 네 또는 괜찮아라고 말씀해 주세요.'
-            ];
-            const qText = questions[alertAttemptCount - 1];
-
-            document.getElementById('alertBadgeType').textContent = '긴급 음성 확인 (' + alertAttemptCount + ' / 3차 질의 · 30초 간격)';
-            document.getElementById('alertModalHeading').textContent = qText;
-            document.getElementById('voiceListenBox').textContent = 'AI 질문 음성 출력 중... (종료 후 마이크 자동 시작)';
-            addLog('[' + alertAttemptCount + '/3차 음성 질의] "' + qText + '"', 'warn');
-
-            speakLoud(qText, () => {
-                if (!document.getElementById('fallAlertModal').classList.contains('hidden')) {
-                    document.getElementById('voiceListenBox').textContent = '마이크 듣는 중... ("네 / 괜찮아" 또는 "아퍼 / 도와줘")';
-                    startVoiceRecognitionListener();
+            // 1단계: 가구 인식 표시 (십자가/사람모양 없음)
+            if (!state.monitoring && state.step === 1) {
+                const zone = state.selectedRoomZone || 'living';
+                if (state.roomCaptures[zone].saved) {
+                    ctx.strokeStyle = '#10b981';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(14, 14, w - 28, h - 28);
+                    ctx.fillStyle = '#6ee7b7';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('공간 저장됨 · 가구: ' + state.roomCaptures[zone].furniture.join(', '), w * 0.5, h - 22);
                 }
-            });
+                return;
+            }
 
-            alertSecRemaining = 30;
-            document.getElementById('fallCountdownSec').textContent = String(alertSecRemaining);
+            // 2단계 및 4단계: 사람인식 기반 표시 (가상 고정 사람모양 없음)
+            if (personDetection.personDetected && personDetection.box) {
+                const bx = personDetection.box.x * w;
+                const by = personDetection.box.y * h;
+                const bw = personDetection.box.w * w;
+                const bh = personDetection.box.h * h;
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(bx, by, bw, bh);
 
-            clearInterval(alertCheckTimer);
-            alertCheckTimer = setInterval(() => {
-                alertSecRemaining -= 1;
-                document.getElementById('fallCountdownSec').textContent = String(Math.max(0, alertSecRemaining));
-                if (alertSecRemaining <= 0) {
-                    clearInterval(alertCheckTimer);
-                    runNextVoiceQuestion();
+                if (personDetection.landmarks) {
+                    const lm = personDetection.landmarks;
+                    const links = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2.5;
+                    links.forEach(([a, b]) => {
+                        if (lm[a] && lm[b]) {
+                            ctx.beginPath();
+                            ctx.moveTo(lm[a].x * w, lm[a].y * h);
+                            ctx.lineTo(lm[b].x * w, lm[b].y * h);
+                            ctx.stroke();
+                        }
+                    });
                 }
-            }, 1000);
-        }
-
-        function startVoiceRecognitionListener() {
-            stopVoiceRecognitionListener();
-            if (isSpeakingTts) return;
-            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRec) return;
-
-            try {
-                speechRecognizer = new SpeechRec();
-                speechRecognizer.lang = 'ko-KR';
-                speechRecognizer.continuous = true;
-                speechRecognizer.interimResults = true;
-
-                speechRecognizer.onresult = (event) => {
-                    if (isSpeakingTts) return;
-                    for (let i = event.resultIndex; i < event.results.length; i++) {
-                        const transcript = (event.results[i][0].transcript || '').trim();
-                        if (!transcript) continue;
-                        document.getElementById('voiceListenBox').textContent = '인식된 음성: "' + transcript + '"';
-                        evaluateVoiceResponse(transcript);
-                    }
-                };
-                speechRecognizer.start();
-            } catch (_) {}
-        }
-
-        function stopVoiceRecognitionListener() {
-            if (speechRecognizer) {
-                try { speechRecognizer.stop(); } catch (_) {}
-                speechRecognizer = null;
-            }
-        }
-
-        function evaluateVoiceResponse(text) {
-            const t = text.replace(/\s+/g, '');
-            const positiveWords = ['네', '예', '어', '응', '괜찮', '이상없', '아무렇지'];
-            const negativeWords = ['아퍼', '아파', '아프', '아니', '신음', '으악', '악', '도와', '살려', '불편', '쓰러', '119'];
-
-            if (negativeWords.some((w) => t.includes(w))) {
-                triggerFullEmergencyCallAndSms('부정/통증 음성 응답("' + text + '")');
-            } else if (positiveWords.some((w) => t.includes(w))) {
-                handleSafeConfirmed('긍정 음성 응답("' + text + '")');
-            }
-        }
-
-        function restoreNormalMonitoringState(badgeText) {
-            clearInterval(alertCheckTimer);
-            stopVoiceRecognitionListener();
-            document.getElementById('fallAlertModal').classList.add('hidden');
-            document.getElementById('emergencySentModal').classList.add('hidden');
-            document.getElementById('headerStatusDot').classList.remove('danger');
-            resetLimbStillTimer();
-
-            state.simPose = 'sit';
-            document.getElementById('monitorPoseBadge').textContent = badgeText || '거실·침실: 정상 휴식 중';
-            document.getElementById('coordReadout').textContent = '관절(33): 사람 관절 감지 대기 중';
-            renderCanvas('sit');
-        }
-
-        function handleSafeConfirmed(reason) {
-            restoreNormalMonitoringState('정상 확인됨 (전화·문자 미발송)');
-            addLog('이상 없음 확인 (' + reason + ') -> 전화·문자 미발송 해제', 'ok');
-            speakLoud('네, 이상 없으신 것으로 확인했습니다. 편안히 계세요.');
-            showToast('이상 없음이 확인되어 전화·문자를 발송하지 않았습니다.');
-        }
-
-        function triggerFullEmergencyCallAndSms(reason) {
-            clearInterval(alertCheckTimer);
-            stopVoiceRecognitionListener();
-            document.getElementById('fallAlertModal').classList.add('hidden');
-
-            const smsBody = '[119·보호자 긴급 위급신호]\n' +
-                '사유: ' + reason + '\n' +
-                '주소: ' + state.seniorAddress + '\n' +
-                '대상자: ' + state.seniorAge + '세 / 지병: ' + state.seniorDisease + '\n' +
-                '즉시 출동 및 확인을 요청합니다.';
-
-            const cleanGuardian = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
-            const clean119 = (state.emergency119Phone || '119').replace(/[^0-9+]/g, '');
-
-            document.getElementById('emergencySentSummary').innerHTML =
-                '<strong>신고 사유:</strong> ' + reason + '<br>' +
-                '<strong>등록 주소:</strong> ' + state.seniorAddress + '<br>' +
-                '<strong>대상자 정보:</strong> ' + state.seniorAge + '세 · ' + state.seniorDisease + '<br>' +
-                '<strong>연결 번호:</strong> 119 / 보호자(' + state.guardianPhone + ')';
-
-            document.getElementById('directCall119Link').href = 'tel:' + clean119;
-            document.getElementById('directSmsGuardianLink').href = 'sms:' + cleanGuardian + '?body=' + encodeURIComponent(smsBody);
-            document.getElementById('emergencySentModal').classList.remove('hidden');
-
-            addLog('위급신호 확정 (' + reason + ') -> 보호자 & 119 문자·전화 발신', 'err');
-            speakLoud('몸에 이상이 감지되어 보호자와 119에 긴급 문자와 전화를 연결합니다.');
-            showToast('보호자(' + state.guardianPhone + ') 및 119 긴급 연결 창을 열었습니다.');
-
-            if (clean119) {
-                try { window.location.href = 'tel:' + clean119; } catch (_) {}
-            }
-        }
-
-        function dispatchSmsToNumber(phone, label, bodyText) {
-            const clean = (phone || '').replace(/[^0-9+]/g, '');
-            addLog(label + ' 발송 -> ' + phone, 'err');
-            if (clean) {
-                try {
-                    window.location.href = 'sms:' + clean + '?body=' + encodeURIComponent(bodyText);
-                } catch (_) {}
-            }
-        }
-
-        function populateDateSelector(preferredKey) {
-            const sel = document.getElementById('dateSelector');
-            if (!sel) return;
-            const keys = Object.keys(state.dailyRecords).sort().reverse();
-            const currentVal = preferredKey || sel.value || keys[0];
-
-            sel.innerHTML = keys.map((k, idx) => {
-                const rec = state.dailyRecords[k];
-                const tag = idx === 0 ? ' (오늘)' : '';
-                return '<option value="' + k + '">' + k + ' (' + rec.dayName + ')' + tag + ' · ' + (rec.phoneSteps || 0).toLocaleString() + '보</option>';
-            }).join('');
-
-            if (keys.includes(currentVal)) sel.value = currentVal;
-            renderSelectedDateReport(sel.value);
-        }
-
-        function renderSelectedDateReport(dateKey) {
-            const rec = state.dailyRecords[dateKey];
-            if (!rec) return;
-            const comp = calculateBaselineComparison(rec);
-            const todayKey = formatDateKey(new Date());
-
-            document.getElementById('selectedDateBadge').textContent = dateKey === todayKey ? dateKey + ' (오늘)' : dateKey;
-            document.getElementById('repMatchScore').textContent = comp.matchScore + '%';
-            document.getElementById('repActivityDiff').textContent = comp.activityText;
-            document.getElementById('repPhoneSteps').textContent = comp.phoneSteps.toLocaleString() + '보';
-
-            const hoursRecorded = Object.keys(rec.hourlyStats || {}).length;
-            document.getElementById('hourlyAvgSummary').textContent =
-                '시간 단위 평균 누적(' + Math.max(1, hoursRecorded) + '개 시간대): 보행 ' + comp.walkPct + '% · 착석 ' + comp.sitPct + '% · 취침 ' + comp.liePct + '%';
-
-            document.getElementById('repSummaryNote').textContent = comp.isOver30Change
-                ? '정상활동 대비 ' + comp.activityText + ' (30% 이상 변화) 기록됨'
-                : '거실·침실 기준 자세 대비 정상 범위 내 시간 단위 평균 유지';
-
-            const dayName = DAY_NAMES[Number(state.weeklySendDay) || 0];
-            document.getElementById('weeklyScheduleInfo').textContent = '매주 ' + dayName + ' 발송';
-            document.getElementById('weeklyTargetInfo').textContent =
-                '보호자: ' + state.guardianPhone + ' / 119 주소: ' + state.seniorAddress;
-        }
-
-        function sendWeeklyReportToGuardian() {
-            const keys = Object.keys(state.dailyRecords).sort();
-            const lines = keys.map((k) => {
-                const r = state.dailyRecords[k];
-                const c = calculateBaselineComparison(r);
-                return '- ' + k.slice(5) + ': 변화 ' + c.activityText + ', 걸음 ' + c.phoneSteps + '보';
-            });
-            const body = '[주간 시니어 홈케어 시간평균 리포트]\n' + lines.join('\n');
-            dispatchSmsToNumber(state.guardianPhone, '주간 비교 리포트', body);
-            showToast(state.guardianPhone + ' 번호로 주간 리포트를 전송합니다.');
-        }
-
-        function goToStep(n) {
-            stopCamera();
-            stopMicTest();
-            clearInterval(limbWatcherInterval);
-            state.step = n;
-            state.monitoring = false;
-            saveState();
-
-            document.getElementById('step1Screen').classList.toggle('hidden', n !== 1);
-            document.getElementById('step2Screen').classList.toggle('hidden', n !== 2);
-            document.getElementById('step3Screen').classList.toggle('hidden', n !== 3);
-            document.getElementById('monitorScreen').classList.add('hidden');
-            document.getElementById('reconfigureBtn').classList.add('hidden');
-            document.getElementById('headerTitle').textContent = '홈케어 세팅 · ' + n + '/3';
-
-            if (n === 1) {
-                updateRoomCaptureUI();
-            } else if (n === 2) {
-                updatePoseCalibrationUI();
-            } else if (n === 3) {
-                document.getElementById('sleepStart').value = state.sleepStart;
-                document.getElementById('medTime').value = state.medTime;
-                document.getElementById('outdoorTime').value = state.outdoorTime;
-                document.getElementById('guardianPhone').value = state.guardianPhone;
-                document.getElementById('emergency119Phone').value = state.emergency119Phone;
-                document.getElementById('seniorAddress').value = state.seniorAddress;
-                document.getElementById('seniorAge').value = String(state.seniorAge);
-                document.getElementById('seniorDisease').value = state.seniorDisease;
-                document.getElementById('weeklySendDay').value = String(state.weeklySendDay);
-            }
-            updateNightBoostUI();
-            renderCanvas(n === 2 ? state.selectedPose : 'walk');
-        }
-
-        function completeSetupAndMonitor() {
-            stopCamera();
-            stopMicTest();
-            syncStep3InputsToState();
-            state.monitoring = true;
-            saveState();
-
-            enterMonitoringView();
-            speakLoud('시니어 안전 지킴이를 시작합니다. 스피커 음량이 크게 설정되었습니다.');
-            addLog('모니터링 시작 (119 주소·나이·질병 등록 완료)', 'ok');
-            if (!cameraStream) {
-                toggleRealCamera('monitor', true);
-            }
-        }
-
-        function enterMonitoringView() {
-            document.getElementById('step1Screen').classList.add('hidden');
-            document.getElementById('step2Screen').classList.add('hidden');
-            document.getElementById('step3Screen').classList.add('hidden');
-            document.getElementById('monitorScreen').classList.remove('hidden');
-            document.getElementById('reconfigureBtn').classList.remove('hidden');
-            document.getElementById('headerTitle').textContent = '실시간 안전·119 케어';
-
-            updateNightBoostUI();
-            updatePhoneStepCard();
-            const todayRec = state.dailyRecords[formatDateKey(new Date())];
-            if (todayRec) updateLiveComparisonStrip(calculateBaselineComparison(todayRec));
-            populateDateSelector();
-            switchMonitorTab(state.subTab || 'monitor');
-            renderCanvas(state.simPose);
-            startLimbStillWatcher();
-            startMotionDetectionLoop();
-        }
-
-        function restartSetup() {
-            clearInterval(alertCheckTimer);
-            clearInterval(limbWatcherInterval);
-            stopVoiceRecognitionListener();
-            stopMicTest();
-            document.getElementById('fallAlertModal').classList.add('hidden');
-            document.getElementById('emergencySentModal').classList.add('hidden');
-            goToStep(1);
-        }
-
-        function switchMonitorTab(tab) {
-            state.subTab = tab;
-            saveState();
-            document.getElementById('subTabMonitor').classList.toggle('active', tab === 'monitor');
-            document.getElementById('subTabReport').classList.toggle('active', tab === 'report');
-            document.getElementById('subTabChat').classList.toggle('active', tab === 'chat');
-
-            document.getElementById('monitorTabContent').classList.toggle('hidden', tab !== 'monitor');
-            document.getElementById('reportTabContent').classList.toggle('hidden', tab !== 'report');
-            document.getElementById('chatTabContent').classList.toggle('hidden', tab !== 'chat');
-
-            if (tab === 'monitor') {
-                renderCanvas(state.simPose);
-                if (!cameraStream) toggleRealCamera('monitor', true);
-            }
-            if (tab === 'report') populateDateSelector();
-        }
-
-        function setNormalRestPose() {
-            state.simPose = 'lie';
-            document.getElementById('headerStatusDot').classList.remove('danger');
-            document.getElementById('monitorPoseBadge').textContent = '거실·침실: 정상 앉기·눕기 (이상 아님)';
-            document.getElementById('coordReadout').textContent = '관절(33): 정상 휴식 상태';
-            renderCanvas('lie');
-            recordPoseMovement('lie', false);
-            addLog('정상 앉기·눕기 판별 (오탐지 차단)', 'ok');
-            showToast('단순 앉기·눕기는 정상 휴식으로 판별됩니다.');
-        }
-
-        function clearEventLogs() {
-            state.logs = [];
-            saveState();
-            renderLogs();
-        }
-
-        function sendQuickChat(txt) {
-            document.getElementById('chatInput').value = txt;
-            sendChatMessage();
-        }
-
-        function sendChatMessage() {
-            const inp = document.getElementById('chatInput');
-            const txt = inp.value.trim();
-            if (!txt) return;
-            inp.value = '';
-            resetLimbStillTimer();
-
-            const stream = document.getElementById('chatStream');
-            stream.innerHTML += '<div class="bubble-row-user"><div class="bubble-user">' + txt + '</div></div>';
-
-            let reply = '"' + txt + '" 말씀 확인했습니다. 어르신 움직임과 스케줄을 계속 살피고 있습니다.';
-            if (txt.includes('약')) {
-                reply = '설정하신 약 먹는 시간은 ' + state.medTime + '입니다. 물과 함께 잊지 말고 드세요.';
-            } else if (txt.includes('아퍼') || txt.includes('아파')) {
-                reply = '어르신, 몸이 편찮으신가요? 즉시 보호자와 119에 위급 알림을 연결합니다.';
-                triggerFullEmergencyCallAndSms('대화창 통증 호소("' + txt + '")');
-            } else if (txt.includes('괜찮')) {
-                reply = '네, 괜찮으시다니 다행입니다. 편안히 휴식하세요.';
-            }
-
-            stream.innerHTML += '<div class="bubble-row-ai"><div class="ai-avatar">AI</div><div class="bubble-ai">' + reply + '</div></div>';
-            stream.scrollTop = stream.scrollHeight;
-            speakLoud(reply);
-        }
-
-        function recoverFromSafeMode(reset) {
-            document.getElementById('safeRecoveryOverlay').classList.add('hidden');
-            if (reset) {
-                localStorage.removeItem(STORAGE_KEY);
-                state = loadState();
-                goToStep(1);
-            } else if (state.monitoring) {
-                enterMonitoringView();
             } else {
-                goToStep(state.step);
+                ctx.fillStyle = 'rgba(9, 13, 22, 0.55)';
+                ctx.fillRect(w * 0.5 - 105, h * 0.5 - 15, 210, 30);
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('사람 인식 대기 중', w * 0.5, h * 0.5 + 4);
             }
-            showToast('복구 완료');
         }
 
         function stopCamera() {
@@ -2319,16 +2037,8 @@
                 cameraStream = null;
             }
             prevMotionFrame = null;
-            prevHipCenter = null;
-            detectedPerson = {
-                found: false,
-                source: '대기 중',
-                poseLabel: '미감지',
-                motionPct: 0,
-                box: null,
-                landmarks: null,
-                poseType: state.simPose
-            };
+            prevHipPos = null;
+            personDetection.personDetected = false;
             cameraTarget = null;
             ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
@@ -2342,224 +2052,230 @@
                 const b = document.getElementById(id);
                 if (b) b.textContent = '카메라 켜기';
             });
-            updateRoomCaptureUI();
-            renderCanvas(state.monitoring ? state.simPose : state.selectedPose);
+            renderCanvas();
         }
 
-        async function toggleRealCamera(target, silentIfDenied) {
-            if (!silentIfDenied) showToast('야간 저조도 보정 카메라 연결 중...');
+        async function toggleRealCamera(target, silent) {
             if (cameraBusy) return;
             cameraBusy = true;
-
             try {
-                if (cameraStream && cameraTarget === target && !silentIfDenied) {
+                if (cameraStream && cameraTarget === target && !silent) {
                     stopCamera();
-                    showToast('카메라를 껐습니다.');
                     return;
                 }
-
                 stopCamera();
-                await new Promise((r) => setTimeout(r, 100));
+                await new Promise((r) => setTimeout(r, 80));
 
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    if (!silentIfDenied) showToast('카메라 권한이 허용된 환경에서 실행해 주세요.');
+                    if (!silent) showToast('카메라 권한이 허용된 환경에서 실행해 주세요.');
                     return;
                 }
 
-                const attempts = [
+                let stream = null;
+                for (const opt of [
                     { video: { facingMode: { ideal: 'environment' } }, audio: false },
                     { video: { facingMode: { ideal: 'user' } }, audio: false },
                     { video: true, audio: false }
-                ];
-
-                let stream = null;
-                for (const opt of attempts) {
+                ]) {
                     try {
                         stream = await navigator.mediaDevices.getUserMedia(opt);
                         if (stream) break;
                     } catch (_) {}
                 }
-
                 if (!stream) {
-                    if (!silentIfDenied) showToast('카메라 권한을 허용해 주세요.');
+                    if (!silent) showToast('카메라 권한을 허용해 주세요.');
                     return;
-                }
-
-                const videoTrack = stream.getVideoTracks()[0];
-                if (videoTrack && videoTrack.getCapabilities && videoTrack.applyConstraints) {
-                    try {
-                        const caps = videoTrack.getCapabilities();
-                        const adv = {};
-                        if (caps.exposureCompensation) adv.exposureCompensation = caps.exposureCompensation.max;
-                        if (caps.brightness) adv.brightness = caps.brightness.max;
-                        if (Object.keys(adv).length > 0) {
-                            await videoTrack.applyConstraints({ advanced: [adv] });
-                        }
-                    } catch (_) {}
                 }
 
                 cameraStream = stream;
                 cameraTarget = target;
-
-                const videoId = target === 'monitor' ? 'monitorVideo' : (target === 'pose' ? 'poseVideo' : 'setupVideo');
-                const btnId = target === 'monitor' ? 'btnMonitorCamToggle' : (target === 'pose' ? 'btnPoseCamToggle' : 'btnSetupCamToggle');
-                const videoEl = document.getElementById(videoId);
-                const btnEl = document.getElementById(btnId);
-                if (videoEl) {
-                    videoEl.srcObject = stream;
-                    videoEl.classList.remove('hidden');
-                    videoEl.classList.toggle('night-boost', !!state.nightBoost);
-                    try { await videoEl.play(); } catch (_) {}
+                const vId = target === 'monitor' ? 'monitorVideo' : (target === 'pose' ? 'poseVideo' : 'setupVideo');
+                const bId = target === 'monitor' ? 'btnMonitorCamToggle' : (target === 'pose' ? 'btnPoseCamToggle' : 'btnSetupCamToggle');
+                const vEl = document.getElementById(vId);
+                const bEl = document.getElementById(bId);
+                if (vEl) {
+                    vEl.srcObject = stream;
+                    vEl.classList.remove('hidden');
+                    vEl.classList.toggle('night-boost', !!state.nightBoost);
+                    try { await vEl.play(); } catch (_) {}
                 }
-                if (btnEl) btnEl.textContent = '카메라 끄기';
-
-                resetLimbStillTimer();
-                startMotionDetectionLoop();
-                renderCanvas(target === 'monitor' ? state.simPose : state.selectedPose);
-                addLog('저조도 보정 카메라 및 관절·동작감지 연결 성공', 'ok');
-                if (!silentIfDenied) showToast('카메라와 관절·동작감지가 연결되었습니다.');
+                if (bEl) bEl.textContent = '카메라 끄기';
+                startDetectionLoop();
+                renderCanvas();
             } finally {
                 cameraBusy = false;
             }
         }
 
-        function renderCanvas(pose) {
-            const canvasId = state.monitoring ? 'skeletonCanvas' : (state.step === 2 ? 'posePreviewCanvas' : 'roomScanCanvas');
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-            const rect = canvas.getBoundingClientRect();
-            const w = Math.max(240, Math.round(rect.width || 360));
-            const h = Math.max(150, Math.round(rect.height || 185));
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, w, h);
+        function syncStep3Inputs() {
+            state.sleepStart = document.getElementById('sleepStart').value || state.sleepStart;
+            state.medTime = document.getElementById('medTime').value || state.medTime;
+            state.outdoorTime = document.getElementById('outdoorTime').value || state.outdoorTime;
+            state.dailyReportTime = document.getElementById('dailyReportTime').value || state.dailyReportTime;
+            state.guardianPhone = document.getElementById('guardianPhone').value || state.guardianPhone;
+            state.emergency119Phone = document.getElementById('emergency119Phone').value || state.emergency119Phone;
+            state.seniorAddress = document.getElementById('seniorAddress').value || state.seniorAddress;
+            state.seniorAge = Number(document.getElementById('seniorAge').value) || state.seniorAge;
+            state.seniorDisease = document.getElementById('seniorDisease').value || state.seniorDisease;
+            saveState();
+        }
 
-            if (!cameraStream) {
-                const bg = ctx.createLinearGradient(0, 0, w, h);
-                bg.addColorStop(0, state.nightBoost ? '#132238' : '#0b1320');
-                bg.addColorStop(1, state.nightBoost ? '#1a3342' : '#10222c');
-                ctx.fillStyle = bg;
-                ctx.fillRect(0, 0, w, h);
-                ctx.fillStyle = '#94a3b8';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('카메라를 켜면 사람 관절·움직임을 감지합니다', w * 0.5, h * 0.5);
+        function goToStep(n) {
+            stopCamera();
+            state.step = n;
+            state.monitoring = false;
+            saveState();
+
+            document.getElementById('step1Screen').classList.toggle('hidden', n !== 1);
+            document.getElementById('step2Screen').classList.toggle('hidden', n !== 2);
+            document.getElementById('step3Screen').classList.toggle('hidden', n !== 3);
+            document.getElementById('monitorScreen').classList.add('hidden');
+            document.getElementById('reconfigureBtn').classList.add('hidden');
+            document.getElementById('headerTitle').textContent = '홈케어 세팅 · ' + n + '/3';
+
+            updateRoomUI();
+            updatePoseUI();
+            updateHomeLocationUI();
+            updateObserveButtonsVisibility();
+            renderCanvas();
+        }
+
+        function startObservationMode(sourceLabel) {
+            stopCamera();
+            syncStep3Inputs();
+            state.monitoring = true;
+            state.simMode = 'normal';
+            saveState();
+
+            document.getElementById('step1Screen').classList.add('hidden');
+            document.getElementById('step2Screen').classList.add('hidden');
+            document.getElementById('step3Screen').classList.add('hidden');
+            document.getElementById('monitorScreen').classList.remove('hidden');
+            document.getElementById('reconfigureBtn').classList.remove('hidden');
+            document.getElementById('headerTitle').textContent = '실시간 관찰 · 하루 리포트';
+
+            updateHomeLocationUI();
+            populateDateSelector();
+            switchMonitorTab('monitor');
+            startNoMoveWatcher();
+            startDetectionLoop();
+            recordCurrentLocationToRoute('관찰 시작 위치');
+            addLog('관찰시작 (' + (sourceLabel || '실행') + ')', 'ok');
+            speakVoice('관찰을 시작합니다.');
+            toggleRealCamera('monitor', true);
+        }
+
+        function switchMonitorTab(tab) {
+            state.subTab = tab;
+            saveState();
+            document.getElementById('subTabMonitor').classList.toggle('active', tab === 'monitor');
+            document.getElementById('subTabReport').classList.toggle('active', tab === 'report');
+            document.getElementById('subTabChat').classList.toggle('active', tab === 'chat');
+            document.getElementById('monitorTabContent').classList.toggle('hidden', tab !== 'monitor');
+            document.getElementById('reportTabContent').classList.toggle('hidden', tab !== 'report');
+            document.getElementById('chatTabContent').classList.toggle('hidden', tab !== 'chat');
+            if (tab === 'report') populateDateSelector();
+            if (tab === 'monitor' && !cameraStream) toggleRealCamera('monitor', true);
+        }
+
+        async function testMicrophone() {
+            if (micStream) {
+                micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+                micStream = null;
+                cancelAnimationFrame(micAnim);
+                document.getElementById('micMeterFill').style.width = '15%';
                 return;
             }
-
-            if (!state.monitoring && state.step === 1) {
-                const zone = state.selectedRoomZone || 'living';
-                const isCaptured = !!state.roomCaptures[zone];
-                if (isCaptured) {
-                    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-                    ctx.fillRect(12, 12, w - 24, h - 24);
-                    ctx.fillStyle = '#6ee7b7';
-                    ctx.font = 'bold 12px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillText((zone === 'living' ? '거실' : '침실') + ' 기준 저장 완료 · 원본 배경 파기됨', w * 0.5, h - 18);
-                }
-                return;
-            }
-
-            if (!detectedPerson.found || !detectedPerson.box) {
-                ctx.fillStyle = 'rgba(9, 13, 22, 0.65)';
-                ctx.fillRect(w * 0.5 - 125, h * 0.5 - 16, 250, 32);
-                ctx.fillStyle = '#fde68a';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('사람 관절 감지 대기 중 (서거나 움직여 주세요)', w * 0.5, h * 0.5 + 4);
-                return;
-            }
-
-            const bx = detectedPerson.box.x * w;
-            const by = detectedPerson.box.y * h;
-            const bw = detectedPerson.box.w * w;
-            const bh = detectedPerson.box.h * h;
-            const color = pose === 'fall' ? '#f43f5e' : (pose === 'lie' ? '#60a5fa' : '#34d399');
-
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(bx, by, bw, bh);
-
-            if (detectedPerson.landmarks) {
-                const lm = detectedPerson.landmarks;
-                const pairs = [
-                    [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
-                    [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
-                ];
-                ctx.strokeStyle = color;
-                ctx.lineWidth = 3;
-                pairs.forEach(([a, b]) => {
-                    if (lm[a] && lm[b] && (lm[a].visibility === undefined || lm[a].visibility > 0.35) && (lm[b].visibility === undefined || lm[b].visibility > 0.35)) {
-                        ctx.beginPath();
-                        ctx.moveTo(lm[a].x * w, lm[a].y * h);
-                        ctx.lineTo(lm[b].x * w, lm[b].y * h);
-                        ctx.stroke();
-                    }
-                });
-                [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
-                    if (lm[idx] && (lm[idx].visibility === undefined || lm[idx].visibility > 0.35)) {
-                        ctx.fillStyle = '#ffffff';
-                        ctx.beginPath();
-                        ctx.arc(lm[idx].x * w, lm[idx].y * h, 3.5, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                });
-            } else {
-                const cx = bx + bw * 0.5;
-                const headY = by + bh * 0.14;
-                const neckY = by + bh * 0.26;
-                const hipY = by + bh * 0.58;
-                const footY = by + bh * 0.94;
-
-                ctx.strokeStyle = color;
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(cx, neckY);
-                ctx.lineTo(cx, hipY);
-                ctx.moveTo(bx + bw * 0.2, neckY + bh * 0.16);
-                ctx.lineTo(cx, neckY);
-                ctx.lineTo(bx + bw * 0.8, neckY + bh * 0.16);
-                ctx.moveTo(bx + bw * 0.25, footY);
-                ctx.lineTo(cx, hipY);
-                ctx.lineTo(bx + bw * 0.75, footY);
-                ctx.stroke();
-
-                ctx.fillStyle = color;
-                ctx.beginPath();
-                ctx.arc(cx, headY, Math.max(6, Math.min(12, bw * 0.12)), 0, Math.PI * 2);
-                ctx.fill();
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new Ctx();
+                const analyser = ctx.createAnalyser();
+                ctx.createMediaStreamSource(micStream).connect(analyser);
+                const arr = new Uint8Array(analyser.frequencyBinCount);
+                const meter = () => {
+                    if (!micStream) return;
+                    analyser.getByteFrequencyData(arr);
+                    const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+                    document.getElementById('micMeterFill').style.width = Math.min(100, Math.max(12, Math.round(avg * 2.2))) + '%';
+                    micAnim = requestAnimationFrame(meter);
+                };
+                meter();
+                showToast('마이크 테스트가 시작되었습니다.');
+            } catch (_) {
+                showToast('마이크 권한을 허용해 주세요.');
             }
         }
 
-        function bindAllEvents() {
+        // 앱 실행과 충전 시작 동시 실행 지원
+        function setupChargingAutoRun() {
+            if (!('getBattery' in navigator)) return;
+            navigator.getBattery().then((battery) => {
+                const onChargingChange = () => {
+                    if (battery.charging) {
+                        addLog('충전 시작 감지 -> 앱 동시 실행', 'ok');
+                        if (!state.monitoring && hasBaselineSaved()) {
+                            startObservationMode('충전 시작');
+                        } else if (!cameraStream) {
+                            toggleRealCamera(state.monitoring ? 'monitor' : (state.step === 2 ? 'pose' : 'setup'), true);
+                        }
+                    }
+                };
+                battery.addEventListener('chargingchange', onChargingChange);
+                if (battery.charging) {
+                    onChargingChange();
+                }
+            }).catch(() => {});
+        }
+
+        function bindEvents() {
             const onClick = (id, fn) => {
                 const el = document.getElementById(id);
                 if (el) el.addEventListener('click', fn);
             };
 
-            onClick('topWeeklyBtn', () => {
-                if (!state.monitoring) completeSetupAndMonitor();
+            onClick('topDailyBtn', () => {
+                if (!state.monitoring) startObservationMode('하루 리포트 진입');
                 switchMonitorTab('report');
             });
-
+            onClick('reconfigureBtn', () => goToStep(1));
             onClick('topRecoveryBtn', () => document.getElementById('safeRecoveryOverlay').classList.remove('hidden'));
             onClick('btnCloseRecoveryModal', () => document.getElementById('safeRecoveryOverlay').classList.add('hidden'));
-            onClick('btnRecoverKeep', () => recoverFromSafeMode(false));
-            onClick('btnRecoverReset', () => recoverFromSafeMode(true));
+            onClick('btnRecoverKeep', () => {
+                document.getElementById('safeRecoveryOverlay').classList.add('hidden');
+                if (state.monitoring) startObservationMode('복구');
+                else goToStep(state.step);
+            });
+            onClick('btnRecoverReset', () => {
+                document.getElementById('safeRecoveryOverlay').classList.add('hidden');
+                localStorage.removeItem(STORAGE_KEY);
+                state = loadState();
+                goToStep(1);
+            });
 
-            onClick('reconfigureBtn', restartSetup);
             onClick('btnSetupCamToggle', () => toggleRealCamera('setup', false));
             onClick('btnPoseCamToggle', () => toggleRealCamera('pose', false));
             onClick('btnMonitorCamToggle', () => toggleRealCamera('monitor', false));
-            onClick('btnToggleNightBoost1', toggleNightBoost);
-            onClick('btnToggleNightBoost2', toggleNightBoost);
-            onClick('btnNightBoostMonitor', toggleNightBoost);
+
+            const toggleNight = () => {
+                state.nightBoost = !state.nightBoost;
+                saveState();
+                ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
+                    const v = document.getElementById(id);
+                    if (v) v.classList.toggle('night-boost', state.nightBoost);
+                });
+                document.getElementById('btnToggleNightBoost1').textContent = '야간 저조도 보정: ' + (state.nightBoost ? '켜짐' : '꺼짐');
+                document.getElementById('btnToggleNightBoost2').textContent = '야간 저조도 보정: ' + (state.nightBoost ? '켜짐' : '꺼짐');
+                document.getElementById('btnNightBoostMonitor').textContent = '야간 저조도 보정 ' + (state.nightBoost ? 'ON' : 'OFF');
+            };
+            onClick('btnToggleNightBoost1', toggleNight);
+            onClick('btnToggleNightBoost2', toggleNight);
+            onClick('btnNightBoostMonitor', toggleNight);
 
             onClick('btnSelectLiving', () => selectRoomZone('living'));
             onClick('btnSelectBedroom', () => selectRoomZone('bedroom'));
-            onClick('btnCaptureZone', captureCurrentRoomZone);
+            document.querySelectorAll('.f-chip').forEach((btn) => btn.addEventListener('click', () => toggleFurnitureChip(btn)));
+            onClick('btnCaptureZone', saveCurrentRoomSpace);
 
             onClick('btnNextToStep2', () => goToStep(2));
             onClick('btnBackToStep1', () => goToStep(1));
@@ -2568,60 +2284,103 @@
 
             onClick('poseRoomLivingBtn', () => selectPoseRoom('living'));
             onClick('poseRoomBedroomBtn', () => selectPoseRoom('bedroom'));
-            onClick('poseBtnWalk', () => selectPosePreview('walk'));
-            onClick('poseBtnSit', () => selectPosePreview('sit'));
-            onClick('poseBtnLie', () => selectPosePreview('lie'));
-            onClick('btnSavePose', saveCurrentPoseCalibration);
+            onClick('poseBtnWalk', () => selectPoseType('walk'));
+            onClick('poseBtnLie', () => selectPoseType('lie'));
+            onClick('poseBtnSit', () => selectPoseType('sit'));
+            onClick('btnSavePose', savePoseAverageFromPerson);
 
-            onClick('btnTestSpeaker', testSpeakerOutput);
-            onClick('btnTestMic', testMicrophoneSensitivity);
-            onClick('btnCompleteSetup', completeSetupAndMonitor);
+            onClick('btnStartObserveFromStep1', () => startObservationMode('1단계 관찰시작'));
+            onClick('btnStartObserveFromStep2', () => startObservationMode('2단계 관찰시작'));
+            onClick('btnStartObserveStep3', () => startObservationMode('3단계 관찰시작'));
+
+            onClick('btnSetHomeLocation', saveHomeBaseLocation);
+            onClick('btnRecordLocationNow', () => recordCurrentLocationToRoute('수동 위치 기록'));
+            onClick('btnAddSimSteps', () => {
+                const r = getTodayRecord();
+                r.phoneSteps += 500;
+                saveState();
+                populateDateSelector(r.date);
+            });
+
+            onClick('btnTestSpeaker', () => speakVoice('스피커 음성 질문 테스트입니다. 잘 들리시나요?'));
+            onClick('btnTestMic', testMicrophone);
 
             onClick('subTabMonitor', () => switchMonitorTab('monitor'));
             onClick('subTabReport', () => switchMonitorTab('report'));
             onClick('subTabChat', () => switchMonitorTab('chat'));
 
-            onClick('btnEnableMotion', enablePhoneMotionSensor);
-            onClick('btnAddSimSteps', () => addPhoneSteps(500));
+            onClick('btnSimNormalRest', () => {
+                state.simMode = 'normal';
+                resetNoMoveTimer();
+                document.getElementById('headerStatusDot').classList.remove('danger');
+                updateMonitorMetrics(Math.round(getOverallPoseBaseline() * 10) / 10, 0);
+                addLog('정상 범위 내 활동 유지', 'ok');
+            });
+            onClick('btnSim50Change', () => {
+                state.simMode = 'spike';
+                startVoiceThreeQuestions('평균값 대비 +55% 급변 감지');
+            });
+            onClick('btnSimNoMove', () => startVoiceThreeQuestions('무움직임 감지'));
+            onClick('btnSimFall', () => startVoiceThreeQuestions('낙상 감지'));
+            onClick('btnClearLogs', () => {
+                state.logs = [];
+                saveState();
+                renderLogs();
+            });
 
-            onClick('btnSimNormalRest', setNormalRestPose);
-            onClick('btnSim30Change', simulate30PercentActivityChange);
-            onClick('btnSimLimbStill', () => startThreeStageVoiceCheck('limbstill'));
-            onClick('btnSimFallCrawl', () => startThreeStageVoiceCheck('fall'));
-            onClick('btnClearLogs', clearEventLogs);
+            const sel = document.getElementById('dateSelector');
+            if (sel) sel.addEventListener('change', (e) => renderDailyReport(e.target.value));
+            onClick('btnSendDailyNow', sendDailyReportData);
 
-            const dateSel = document.getElementById('dateSelector');
-            if (dateSel) dateSel.addEventListener('change', (e) => renderSelectedDateReport(e.target.value));
-            onClick('btnSendWeeklyNow', sendWeeklyReportToGuardian);
+            onClick('btnVoicePositive', () => confirmSafeByVoice('괜찮아'));
+            onClick('btnVoiceNegative', () => sendEmergencySmsNow('음성 대답: 아퍼/도움'));
+            onClick('btnFallNow', () => sendEmergencySmsNow('3회 음성 확인 후 긴급 문자 발송'));
+            onClick('btnCloseEmergencySent', () => {
+                document.getElementById('emergencySentModal').classList.add('hidden');
+                state.simMode = 'normal';
+                document.getElementById('headerStatusDot').classList.remove('danger');
+            });
 
-            onClick('chipOk', () => sendQuickChat('네, 괜찮아'));
-            onClick('chipPain', () => sendQuickChat('아퍼, 도와줘'));
-            onClick('chipMed', () => sendQuickChat('약 먹는 시간 알려줘'));
-            onClick('btnSendChat', sendChatMessage);
-
-            const chatInput = document.getElementById('chatInput');
-            if (chatInput) {
-                chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChatMessage(); });
-            }
-
-            onClick('btnVoicePositive', () => handleSafeConfirmed('긍정 응답("네, 괜찮아")'));
-            onClick('btnVoiceNegative', () => triggerFullEmergencyCallAndSms('부정 응답("아퍼/아니")'));
-            onClick('btnFallNow', () => triggerFullEmergencyCallAndSms('무응답 즉시 긴급 발신'));
-            onClick('btnCloseEmergencySent', () => restoreNormalMonitoringState('긴급 조치 후 모니터링 복귀'));
+            const sendChat = () => {
+                const inp = document.getElementById('chatInput');
+                const txt = inp.value.trim();
+                if (!txt) return;
+                inp.value = '';
+                const stream = document.getElementById('chatStream');
+                stream.innerHTML += '<div class="bubble-row-user"><div class="bubble-user">' + txt + '</div></div>';
+                let reply = '어르신 말씀을 확인했습니다. 안전하게 살펴보고 있습니다.';
+                if (txt.includes('약')) reply = '약 먹는 시간은 ' + state.medTime + '입니다.';
+                else if (txt.includes('아퍼') || txt.includes('아파') || txt.includes('도와')) {
+                    reply = '불편하신 상황이 확인되어 긴급 문자를 연결합니다.';
+                    sendEmergencySmsNow('대화창 도움 요청("' + txt + '")');
+                } else if (txt.includes('괜찮')) {
+                    reply = '괜찮으시다니 다행입니다.';
+                }
+                stream.innerHTML += '<div class="bubble-row-ai"><div class="ai-avatar">AI</div><div class="bubble-ai">' + reply + '</div></div>';
+                stream.scrollTop = stream.scrollHeight;
+                speakVoice(reply);
+            };
+            onClick('btnSendChat', sendChat);
+            onClick('chipOk', () => { document.getElementById('chatInput').value = '괜찮아'; sendChat(); });
+            onClick('chipPain', () => { document.getElementById('chatInput').value = '아퍼, 도와줘'; sendChat(); });
+            onClick('chipMed', () => { document.getElementById('chatInput').value = '약 먹는 시간 알려줘'; sendChat(); });
         }
 
         function initApp() {
-            bindAllEvents();
+            bindEvents();
+            updateRoomUI();
+            updatePoseUI();
+            updateHomeLocationUI();
+            updateObserveButtonsVisibility();
+            renderLogs();
+            setupChargingAutoRun();
+
             if (state.monitoring) {
-                enterMonitoringView();
+                startObservationMode('앱 실행');
             } else {
                 goToStep(state.step || 1);
+                toggleRealCamera(state.step === 2 ? 'pose' : 'setup', true);
             }
-            renderLogs();
-            startMotionDetectionLoop();
-
-            const autoTarget = state.monitoring ? 'monitor' : (state.step === 2 ? 'pose' : 'setup');
-            toggleRealCamera(autoTarget, true);
         }
 
         if (document.readyState === 'loading') {
