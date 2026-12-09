@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0f766e">
     <link rel="manifest" href="manifest.json">
-    <title>AI 시니어 홈케어 - 사람인식 · 하루리포트 · 119 긴급 안전 지킴이</title>
+    <title>AI 시니어 홈케어 - 전신 관절 벡터 · 하루리포트 · 119 긴급 안전 지킴이</title>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
     <style>
         :root {
@@ -220,7 +220,7 @@
         .canvas-box {
             position: relative;
             width: 100%;
-            height: 205px;
+            height: 230px;
             background: linear-gradient(160deg, #0b1320 0%, #10202b 100%);
             border-radius: 20px;
             overflow: hidden;
@@ -280,7 +280,7 @@
             border: 1px solid rgba(110, 231, 183, 0.3);
         }
 
-        .overlay-tag.left { left: 10px; pointer-events: none; }
+        .overlay-tag.left { left: 10px; pointer-events: none; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .overlay-tag.right {
             right: 10px;
             color: #ffffff;
@@ -290,7 +290,7 @@
 
         .overlay-tag.night-btn {
             top: auto;
-            bottom: 12px;
+            bottom: 10px;
             right: 10px;
             color: #fde68a;
             background-color: rgba(30, 41, 59, 0.9);
@@ -435,8 +435,21 @@
             color: var(--teal-950);
         }
 
-        .pose-status { font-size: 10.5px; font-weight: 700; color: var(--slate-500); }
+        .pose-status { font-size: 10px; font-weight: 700; color: var(--slate-500); text-align: center; line-height: 1.3; }
         .pose-status.done { color: #047857; }
+
+        .joint-telemetry-box {
+            background-color: #f8fafc;
+            border: 1px solid var(--slate-200);
+            border-radius: 13px;
+            padding: 8px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--slate-700);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 8px;
+        }
 
         .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
@@ -766,11 +779,11 @@
 
                 <div class="btn-row">
                     <button type="button" id="btnStartObserveFromStep1" class="btn-primary emerald hidden" style="width:100%;">관찰시작</button>
-                    <button type="button" id="btnNextToStep2" class="btn-primary" style="width:100%;">2단계 걷기·눕기·앉은 자세 세팅 →</button>
+                    <button type="button" id="btnNextToStep2" class="btn-primary" style="width:100%;">2단계 전신 관절 자세 세팅 →</button>
                 </div>
             </section>
 
-            <!-- 2단계: 사람 인식을 기본으로 한 걷기 · 눕기 · 앉은 자세 평균값 저장 -->
+            <!-- 2단계: 사람 전신 관절 벡터(서기·앉기·눕기) 정밀 기준 저장 -->
             <section id="step2Screen" class="step-screen hidden">
                 <div class="stepper-bar">
                     <div class="stepper-seg active"></div>
@@ -779,9 +792,9 @@
                 </div>
 
                 <div>
-                    <span class="step-badge">STEP 02 · 사람인식 기반 자세 평균값 저장</span>
-                    <h1 class="step-heading">걷기 · 눕기 · 앉은 자세 평균 저장</h1>
-                    <p class="step-desc">사람 인식을 기본으로 하고 사람이 감지된 상태의 움직임만 평균값으로 저장합니다.</p>
+                    <span class="step-badge">STEP 02 · 사람 전신 관절 벡터 기준 저장</span>
+                    <h1 class="step-heading">서있기(걷기) · 눕기 · 앉은 자세 관절 기준</h1>
+                    <p class="step-desc">사각 틀 없이 사람 전신 33관절(머리·어깨·팔·척추·골반·무릎·발목)을 추적해 자세별 벡터와 움직임을 저장합니다.</p>
                 </div>
 
                 <div class="room-capture-grid">
@@ -795,27 +808,34 @@
                     </button>
                 </div>
 
-                <div class="canvas-box" style="height:200px;">
+                <div class="canvas-box">
                     <video id="poseVideo" autoplay playsinline muted class="hidden night-boost"></video>
                     <canvas id="posePreviewCanvas"></canvas>
-                    <div id="posePreviewBadge" class="overlay-tag left">사람 인식 대기 중</div>
+                    <div id="posePreviewBadge" class="overlay-tag left">전신 관절 인식 대기 중</div>
                     <button type="button" id="btnPoseCamToggle" class="overlay-tag right">카메라 켜기</button>
                     <button type="button" id="btnToggleNightBoost2" class="overlay-tag night-btn">야간 저조도 보정: 켜짐</button>
                 </div>
 
+                <div id="step2Telemetry" class="joint-telemetry-box">
+                    <span id="telAngle">무릎각도: - / 척추기울기: -</span>
+                    <span id="telRatio">상하체비: - / 관절속도: -</span>
+                    <span id="telDetectedPose">실시간 판정: 대기 중</span>
+                    <span id="telJointCount">인식 관절 수: 0 / 33</span>
+                </div>
+
                 <div class="pose-grid">
                     <button type="button" id="poseBtnWalk" class="pose-btn active">
-                        <span>걷기</span><span id="statusWalk" class="pose-status">미저장</span>
-                    </button>
-                    <button type="button" id="poseBtnLie" class="pose-btn">
-                        <span>눕기</span><span id="statusLie" class="pose-status">미저장</span>
+                        <span>서기·걷기</span><span id="statusWalk" class="pose-status">미저장</span>
                     </button>
                     <button type="button" id="poseBtnSit" class="pose-btn">
                         <span>앉은 자세</span><span id="statusSit" class="pose-status">미저장</span>
                     </button>
+                    <button type="button" id="poseBtnLie" class="pose-btn">
+                        <span>눕기</span><span id="statusLie" class="pose-status">미저장</span>
+                    </button>
                 </div>
 
-                <button type="button" id="btnSavePose" class="btn-primary">사람 인식 움직임 평균값 저장</button>
+                <button type="button" id="btnSavePose" class="btn-primary">현재 자세 전신 관절 기준값 저장</button>
 
                 <div class="btn-row">
                     <button type="button" id="btnStartObserveFromStep2" class="btn-primary emerald hidden" style="width:100%;">관찰시작</button>
@@ -835,7 +855,7 @@
                 <div>
                     <span class="step-badge">STEP 03 · 집 기준 위치 · 하루 리포트 · 119</span>
                     <h1 class="step-heading">생활 스케줄 · 집 기준 위치 · 긴급 신고</h1>
-                    <p class="step-desc">집 기준 위치추적과 하루 단위 리포트 전송, 평균 50% 이상 급변·낙상·무움직임 음성 확인을 설정합니다.</p>
+                    <p class="step-desc">집 기준 위치추적과 하루 단위 리포트 전송, 저장된 관절 기준 대비 50% 이상 급변·낙상·무움직임 음성 확인을 설정합니다.</p>
                 </div>
 
                 <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
@@ -934,13 +954,13 @@
 
                 <!-- 서브탭 1: 실시간 관찰 -->
                 <div id="monitorTabContent" class="monitor-body">
-                    <div class="canvas-box" style="height:200px;">
+                    <div class="canvas-box" style="height:225px;">
                         <video id="monitorVideo" autoplay playsinline muted class="hidden night-boost"></video>
                         <canvas id="skeletonCanvas"></canvas>
-                        <div id="monitorPoseBadge" class="overlay-tag left">사람 인식 대기 중</div>
+                        <div id="monitorPoseBadge" class="overlay-tag left">전신 관절 인식 대기 중</div>
                         <button type="button" id="btnMonitorCamToggle" class="overlay-tag right">카메라 켜기</button>
                         <div class="coord-bar">
-                            <span id="coordReadout">사람인식: 대기 중</span>
+                            <span id="coordReadout">관절: 대기 중</span>
                             <span id="inactivityReadout">무움직임 경과: 0초</span>
                         </div>
                     </div>
@@ -960,24 +980,24 @@
 
                     <div id="liveCompareStrip" class="compare-strip">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-weight:800; color:#6ee7b7;">평균값 대비 급변 기준 (±50% 이상 알림)</span>
-                            <span id="liveMatchRate" style="font-weight:900; color:#ffffff;">평균 대비 변화 0%</span>
+                            <span style="font-weight:800; color:#6ee7b7;">관절 기준 대비 변화 (50%+ 급변·낙상·무움직임 알림)</span>
+                            <span id="liveMatchRate" style="font-weight:900; color:#ffffff;">변화 0% · 정상</span>
                         </div>
                         <div id="liveCompareDetail" style="color:#cbd5e1; font-size:11px;">
-                            저장된 평균값 기준 시간 단위 누적 중 · 평균 50% 이상 급변·낙상·무움직임 시 음성 3회 확인 후 긴급 문자 발송
+                            서기·앉기·눕기 관절 벡터 기준 시간 단위 누적 중 · 급격한 낙상·50% 이상 급변·무움직임 시 음성 3회 확인
                         </div>
                     </div>
 
                     <div class="action-grid-2">
-                        <button type="button" id="btnSimNormalRest" class="mode-btn"><span>정상</span><div><div style="font-size:12px; font-weight:800;">평균 범위 내 활동</div></div></button>
+                        <button type="button" id="btnSimNormalRest" class="mode-btn"><span>정상</span><div><div style="font-size:12px; font-weight:800;">관절 기준 범위 내</div></div></button>
                         <button type="button" id="btnSim50Change" class="mode-btn warn-btn"><span>50%+</span><div><div style="font-size:12px; font-weight:800; color:#fde68a;">평균 50% 이상 급변</div></div></button>
                         <button type="button" id="btnSimNoMove" class="mode-btn fall-btn"><span>무움직임</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">무움직임 음성 3회 확인</div></div></button>
-                        <button type="button" id="btnSimFall" class="mode-btn fall-btn"><span>낙상</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">낙상 음성 3회 확인</div></div></button>
+                        <button type="button" id="btnSimFall" class="mode-btn fall-btn"><span>낙상</span><div><div style="font-size:12px; font-weight:800; color:#fecdd3;">급격한 낙상 음성 3회 확인</div></div></button>
                     </div>
 
                     <div class="log-card">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:11.5px; font-weight:800; color:#cbd5e1;">시간 단위 평균 · 음성 3회 확인 · 긴급 문자 로그</span>
+                            <span style="font-size:11.5px; font-weight:800; color:#cbd5e1;">시간 단위 관절 데이터 · 음성 3회 확인 · 긴급 문자 로그</span>
                             <button type="button" id="btnClearLogs" style="background:none; border:none; color:#94a3b8; font-size:11px;">지우기</button>
                         </div>
                         <div id="eventLogList" class="log-list"></div>
@@ -989,25 +1009,25 @@
                     <div class="card-box" style="display:flex; flex-direction:column; gap:7px;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <label for="dateSelector" class="field-label" style="margin:0;">조회 일자 선택 (하루 단위)</label>
-                            <span style="font-size:11px; font-weight:800; color:#0f766e;">시간 단위 평균 저장</span>
+                            <span style="font-size:11px; font-weight:800; color:#0f766e;">시간 단위 관절 데이터 저장</span>
                         </div>
                         <select id="dateSelector" class="field-input"></select>
                     </div>
 
                     <div class="card-box">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
-                            <span style="font-size:13.5px; font-weight:900; color:#0f172a;">시간 단위 평균 및 하루 활동 요약</span>
+                            <span style="font-size:13.5px; font-weight:900; color:#0f172a;">시간 단위 관절 평균 및 하루 활동 요약</span>
                             <span id="selectedDateBadge" style="font-size:11.5px; font-weight:800; color:#0f766e;">오늘</span>
                         </div>
 
                         <div class="stat-grid-3">
                             <div class="stat-pill-box">
                                 <div id="repAvgScore" class="stat-val">0.0</div>
-                                <div class="stat-lbl">시간당 평균 활동</div>
+                                <div class="stat-lbl">시간당 관절 움직임</div>
                             </div>
                             <div class="stat-pill-box">
                                 <div id="repChangePct" class="stat-val">0%</div>
-                                <div class="stat-lbl">평균 대비 변화율</div>
+                                <div class="stat-lbl">기준 대비 변화율</div>
                             </div>
                             <div class="stat-pill-box">
                                 <div id="repPhoneSteps" class="stat-val">0보</div>
@@ -1016,7 +1036,7 @@
                         </div>
 
                         <div id="hourlyBreakdownText" style="margin-top:8px; padding:9px; border-radius:11px; background:#f0fdfa; border:1px solid #ccfbf1; font-size:11.5px; font-weight:700; color:#115e59; line-height:1.45;">
-                            시간 단위 저장 기록이 아직 없습니다.
+                            시간 단위 관절 저장 기록이 아직 없습니다.
                         </div>
 
                         <div style="margin-top:8px;">
@@ -1109,10 +1129,9 @@
     </div>
 
     <div id="toastBanner" class="toast-banner hidden"></div>
-    <canvas id="motionWorkCanvas" width="96" height="72" style="display:none;"></canvas>
 
     <script>
-        const STORAGE_KEY = 'senior_care_daily_v2';
+        const STORAGE_KEY = 'senior_care_skeleton_v3';
         const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
         function formatDateKey(dateObj) {
@@ -1133,6 +1152,20 @@
             };
         }
 
+        function createEmptyPoseBaseline() {
+            return {
+                samples: 0,
+                sumVelocity: 0,
+                avgVelocity: 0,
+                sumSpineAngle: 0,
+                avgSpineAngle: 0,
+                sumKneeAngle: 0,
+                avgKneeAngle: 0,
+                sumHipY: 0,
+                avgHipY: 0
+            };
+        }
+
         function loadState() {
             const today = new Date();
             const todayKey = formatDateKey(today);
@@ -1148,10 +1181,10 @@
                 selectedFurniture: ['침대', '쇼파', '의자'],
                 poseEditRoom: 'living',
                 selectedPose: 'walk',
-                poseAverages: {
-                    walk: { samples: 0, sum: 0, avg: 0 },
-                    lie: { samples: 0, sum: 0, avg: 0 },
-                    sit: { samples: 0, sum: 0, avg: 0 }
+                poseBaselines: {
+                    walk: createEmptyPoseBaseline(),
+                    sit: createEmptyPoseBaseline(),
+                    lie: createEmptyPoseBaseline()
                 },
                 sleepStart: '22:00',
                 medTime: '08:30',
@@ -1180,10 +1213,10 @@
                     living: Object.assign({ saved: false, furniture: ['침대', '쇼파', '의자'] }, parsed.roomCaptures && parsed.roomCaptures.living),
                     bedroom: Object.assign({ saved: false, furniture: ['침대', '쇼파', '의자'] }, parsed.roomCaptures && parsed.roomCaptures.bedroom)
                 };
-                merged.poseAverages = {
-                    walk: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.walk),
-                    lie: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.lie),
-                    sit: Object.assign({ samples: 0, sum: 0, avg: 0 }, parsed.poseAverages && parsed.poseAverages.sit)
+                merged.poseBaselines = {
+                    walk: Object.assign(createEmptyPoseBaseline(), parsed.poseBaselines && parsed.poseBaselines.walk),
+                    sit: Object.assign(createEmptyPoseBaseline(), parsed.poseBaselines && parsed.poseBaselines.sit),
+                    lie: Object.assign(createEmptyPoseBaseline(), parsed.poseBaselines && parsed.poseBaselines.lie)
                 };
                 if (!merged.dailyRecords || typeof merged.dailyRecords !== 'object') {
                     merged.dailyRecords = {};
@@ -1202,25 +1235,30 @@
         let cameraTarget = null;
         let cameraBusy = false;
 
-        const motionWorkCanvas = document.getElementById('motionWorkCanvas');
-        const motionWorkCtx = motionWorkCanvas ? motionWorkCanvas.getContext('2d', { willReadFrequently: true }) : null;
-        let prevMotionFrame = null;
-        let lastMotionSampleAt = 0;
-        let motionLoopId = null;
-
-        let personDetection = {
-            personDetected: false,
-            motionScore: 0,
+        // 실제 전신 관절 벡터 데이터 (33 랜드마크 + 관절 각도/속도)
+        let skeletonState = {
+            detected: false,
+            visibleCount: 0,
             landmarks: null,
-            poseType: 'walk'
+            prevLandmarks: null,
+            prevTimestamp: 0,
+            spineAngleDeg: 0,   // 수직 대비 상체 기울기 각도 (0도=직립, 70도 이상=누움/쓰러짐)
+            kneeAngleDeg: 180,  // 엉덩이-무릎-발목 내각 (155도 이상=서기, 65~135도=앉기)
+            hipHeightNorm: 0.5, // 화면 내 골반 높이 (0=천장, 1=바닥)
+            headHeightNorm: 0.2,
+            ankleHeightNorm: 0.9,
+            jointVelocity: 0,   // 관절 평균 이동 속도
+            hipDropSpeed: 0,    // 골반 급강하 속도 (낙상 판별)
+            inferredPose: 'walk',
+            poseLabelKo: '대기 중'
         };
 
         let mpPose = null;
         let mpPoseReady = false;
         let mpPoseBusy = false;
         let lastMpSentAt = 0;
-        let lastPersonSeenAt = 0;
-        let prevHipPos = null;
+        let lastSkeletonSeenAt = 0;
+        let renderLoopId = null;
 
         let noMoveSeconds = 0;
         let noMoveInterval = null;
@@ -1252,9 +1290,9 @@
         function hasBaselineSaved() {
             const roomsSaved = !!(state.roomCaptures.living.saved && state.roomCaptures.bedroom.saved);
             const posesSaved = !!(
-                state.poseAverages.walk.samples > 0 &&
-                state.poseAverages.lie.samples > 0 &&
-                state.poseAverages.sit.samples > 0
+                state.poseBaselines.walk.samples > 0 &&
+                state.poseBaselines.sit.samples > 0 &&
+                state.poseBaselines.lie.samples > 0
             );
             return roomsSaved && posesSaved;
         }
@@ -1305,7 +1343,7 @@
         function addLog(text, type) {
             const t = new Date().toTimeString().slice(0, 8);
             state.logs.unshift({ t, text, type: type || 'ok' });
-            if (state.logs.length > 40) state.logs.pop();
+            if (state.logs.length > 45) state.logs.pop();
             saveState();
             renderLogs();
         }
@@ -1323,6 +1361,166 @@
             }).join('');
         }
 
+        // 관절 각도 및 벡터 계산 함수
+        function angleBetweenThreePoints(a, b, c) {
+            if (!a || !b || !c) return 180;
+            const v1x = a.x - b.x;
+            const v1y = a.y - b.y;
+            const v2x = c.x - b.x;
+            const v2y = c.y - b.y;
+            const mag1 = Math.hypot(v1x, v1y);
+            const mag2 = Math.hypot(v2x, v2y);
+            if (mag1 < 1e-5 || mag2 < 1e-5) return 180;
+            const cos = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (mag1 * mag2)));
+            return Math.round((Math.acos(cos) * 180) / Math.PI);
+        }
+
+        function midpoint(p1, p2) {
+            if (p1 && p2) return { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+            return p1 || p2 || null;
+        }
+
+        function isVisible(pt, threshold = 0.35) {
+            return pt && (pt.visibility === undefined || pt.visibility >= threshold);
+        }
+
+        function analyzeFullBodySkeleton(lm, nowMs) {
+            const trackedIndices = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
+            let visibleCount = 0;
+            trackedIndices.forEach((i) => {
+                if (isVisible(lm[i], 0.35)) visibleCount += 1;
+            });
+
+            if (visibleCount < 5) {
+                skeletonState.detected = false;
+                skeletonState.visibleCount = visibleCount;
+                skeletonState.landmarks = null;
+                return;
+            }
+
+            const nose = isVisible(lm[0], 0.3) ? lm[0] : null;
+            const lSho = isVisible(lm[11], 0.3) ? lm[11] : null;
+            const rSho = isVisible(lm[12], 0.3) ? lm[12] : null;
+            const lHip = isVisible(lm[23], 0.3) ? lm[23] : null;
+            const rHip = isVisible(lm[24], 0.3) ? lm[24] : null;
+            const lKnee = isVisible(lm[25], 0.3) ? lm[25] : null;
+            const rKnee = isVisible(lm[26], 0.3) ? lm[26] : null;
+            const lAnk = isVisible(lm[27], 0.3) ? lm[27] : null;
+            const rAnk = isVisible(lm[28], 0.3) ? lm[28] : null;
+
+            const shoMid = midpoint(lSho, rSho);
+            const hipMid = midpoint(lHip, rHip);
+            const kneeMid = midpoint(lKnee, rKnee);
+            const ankMid = midpoint(lAnk, rAnk);
+
+            // 1. 척추 기울기 각도 (수직선 대비 상체 기울기: 0도=직립, 90도=수평 누움)
+            let spineAngleDeg = 0;
+            if (shoMid && hipMid) {
+                const dx = Math.abs(shoMid.x - hipMid.x);
+                const dy = Math.abs(hipMid.y - shoMid.y);
+                spineAngleDeg = Math.round((Math.atan2(dx, Math.max(1e-4, dy)) * 180) / Math.PI);
+            }
+
+            // 2. 무릎 내각 (엉덩이-무릎-발목 각도: 서있으면 150~180도, 앉으면 65~135도)
+            let kneeAngles = [];
+            if (lHip && lKnee && lAnk) kneeAngles.push(angleBetweenThreePoints(lHip, lKnee, lAnk));
+            if (rHip && rKnee && rAnk) kneeAngles.push(angleBetweenThreePoints(rHip, rKnee, rAnk));
+            const kneeAngleDeg = kneeAngles.length
+                ? Math.round(kneeAngles.reduce((a, b) => a + b, 0) / kneeAngles.length)
+                : 170;
+
+            // 3. 전신 관절 평균 이동 속도 및 골반 급강하 속도 계산
+            let jointVelocity = 0;
+            let hipDropSpeed = 0;
+            if (skeletonState.prevLandmarks && skeletonState.prevTimestamp > 0) {
+                const dt = Math.max(0.05, (nowMs - skeletonState.prevTimestamp) / 1000);
+                let distSum = 0;
+                let pairCnt = 0;
+                [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
+                    const c = lm[idx];
+                    const p = skeletonState.prevLandmarks[idx];
+                    if (isVisible(c, 0.35) && isVisible(p, 0.35)) {
+                        distSum += Math.hypot(c.x - p.x, c.y - p.y);
+                        pairCnt += 1;
+                    }
+                });
+                if (pairCnt > 0) {
+                    jointVelocity = Math.min(100, Math.round(((distSum / pairCnt) / dt) * 90));
+                }
+
+                const prevHip = midpoint(skeletonState.prevLandmarks[23], skeletonState.prevLandmarks[24]);
+                if (hipMid && prevHip) {
+                    // y가 급격히 증가(화면 아래로 추락)하는 속도
+                    const dropDelta = hipMid.y - prevHip.y;
+                    hipDropSpeed = Math.max(0, Math.round((dropDelta / dt) * 100));
+                }
+            }
+
+            // 4. 서있기(걷기) · 앉아있기 · 누웠기 자세 분류
+            let inferredPose = 'walk';
+            let poseLabelKo = '서기·걷기';
+
+            const headY = nose ? nose.y : (shoMid ? shoMid.y : 0.25);
+            const hipY = hipMid ? hipMid.y : 0.55;
+            const ankY = ankMid ? ankMid.y : 0.85;
+            const totalHeightSpan = Math.abs(ankY - headY);
+
+            if (spineAngleDeg >= 58 || (totalHeightSpan < 0.24 && spineAngleDeg >= 42)) {
+                inferredPose = 'lie';
+                poseLabelKo = '누운 자세';
+            } else if (kneeAngleDeg <= 138 || (hipMid && kneeMid && Math.abs(kneeMid.y - hipMid.y) < 0.09)) {
+                inferredPose = 'sit';
+                poseLabelKo = '앉은 자세';
+            } else {
+                inferredPose = 'walk';
+                poseLabelKo = jointVelocity >= 8 ? '걷기·이동' : '서 있는 자세';
+            }
+
+            skeletonState = {
+                detected: true,
+                visibleCount,
+                landmarks: lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })),
+                prevLandmarks: lm.map((p) => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })),
+                prevTimestamp: nowMs,
+                spineAngleDeg,
+                kneeAngleDeg,
+                hipHeightNorm: Math.round(hipY * 100) / 100,
+                headHeightNorm: Math.round(headY * 100) / 100,
+                ankleHeightNorm: Math.round(ankY * 100) / 100,
+                jointVelocity,
+                hipDropSpeed,
+                inferredPose,
+                poseLabelKo
+            };
+
+            lastSkeletonSeenAt = nowMs;
+            if (jointVelocity >= 5) {
+                resetNoMoveTimer();
+            }
+
+            if (state.step === 2 && !state.monitoring) {
+                updateStep2TelemetryUI();
+            } else if (state.monitoring) {
+                updateMonitorSkeletonData();
+            }
+        }
+
+        function updateStep2TelemetryUI() {
+            const s = skeletonState;
+            document.getElementById('posePreviewBadge').textContent = s.detected
+                ? '전신 관절 인식됨 · ' + s.poseLabelKo
+                : '전신 관절 인식 대기 중';
+            document.getElementById('telAngle').textContent = s.detected
+                ? '무릎각: ' + s.kneeAngleDeg + '° / 척추기울기: ' + s.spineAngleDeg + '°'
+                : '무릎각도: - / 척추기울기: -';
+            document.getElementById('telRatio').textContent = s.detected
+                ? '골반높이: ' + s.hipHeightNorm + ' / 관절속도: ' + s.jointVelocity
+                : '골반높이: - / 관절속도: -';
+            document.getElementById('telDetectedPose').textContent = '실시간 판정: ' + (s.detected ? s.poseLabelKo : '대기 중');
+            document.getElementById('telJointCount').textContent = '인식 관절 수: ' + s.visibleCount + ' / 33';
+        }
+
+        // 1단계: 가구 인식 및 공간 기준 저장
         function selectRoomZone(zone) {
             state.selectedRoomZone = zone;
             saveState();
@@ -1386,6 +1584,7 @@
                 '거실(' + (livSaved ? '저장됨' : '미저장') + ') · 침실(' + (bedSaved ? '저장됨' : '미저장') + ') / 대상 가구: ' + state.selectedFurniture.join(', ');
         }
 
+        // 2단계: 서기·앉기·눕기 각각의 전신 관절 벡터 기준값 저장
         function selectPoseRoom(room) {
             state.poseEditRoom = room;
             saveState();
@@ -1398,30 +1597,37 @@
             updatePoseUI();
         }
 
-        function savePoseAverageFromPerson() {
-            if (!cameraStream || !personDetection.personDetected) {
-                showToast('사람 관절이 먼저 인식되어야 자세 움직임 평균값을 저장할 수 있습니다.');
-                addLog('자세 저장 보류: 사람 관절 미인식', 'warn');
+        function savePoseSkeletonBaseline() {
+            if (!cameraStream || !skeletonState.detected) {
+                showToast('전신 관절이 먼저 인식되어야 자세 기준값을 저장할 수 있습니다.');
+                addLog('관절 저장 보류: 전신 관절 미인식', 'warn');
                 return;
             }
 
             const pose = state.selectedPose || 'walk';
             const room = state.poseEditRoom || 'living';
-            const motionVal = Math.max(5, personDetection.motionScore || 12);
-            const pAvg = state.poseAverages[pose];
-            pAvg.samples += 1;
-            pAvg.sum += motionVal;
-            pAvg.avg = Math.round((pAvg.sum / pAvg.samples) * 10) / 10;
+            const b = state.poseBaselines[pose];
+            const vel = Math.max(2, skeletonState.jointVelocity);
+
+            b.samples += 1;
+            b.sumVelocity += vel;
+            b.avgVelocity = Math.round((b.sumVelocity / b.samples) * 10) / 10;
+            b.sumSpineAngle += skeletonState.spineAngleDeg;
+            b.avgSpineAngle = Math.round(b.sumSpineAngle / b.samples);
+            b.sumKneeAngle += skeletonState.kneeAngleDeg;
+            b.avgKneeAngle = Math.round(b.sumKneeAngle / b.samples);
+            b.sumHipY += skeletonState.hipHeightNorm;
+            b.avgHipY = Math.round((b.sumHipY / b.samples) * 100) / 100;
 
             saveState();
             updatePoseUI();
             updateObserveButtonsVisibility();
 
-            const poseKo = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[pose];
+            const poseKo = { walk: '서기·걷기', sit: '앉은 자세', lie: '눕기' }[pose];
             const roomKo = room === 'living' ? '거실' : '침실';
-            addLog('2단계 [' + roomKo + '·' + poseKo + '] 평균값 저장: ' + pAvg.avg + ' (샘플 ' + pAvg.samples + '회)', 'ok');
-            speakVoice(roomKo + ' ' + poseKo + ' 평균값 ' + pAvg.avg + '이 저장되었습니다.');
-            showToast(poseKo + ' 평균값(' + pAvg.avg + ')이 저장되었습니다.');
+            addLog('2단계 [' + roomKo + '·' + poseKo + '] 관절 기준 저장 (척추 ' + b.avgSpineAngle + '°, 무릎 ' + b.avgKneeAngle + '°, 속도 ' + b.avgVelocity + ')', 'ok');
+            speakVoice(roomKo + ' ' + poseKo + ' 관절 기준값이 저장되었습니다.');
+            showToast(poseKo + ' 관절 기준값이 저장되었습니다.');
         }
 
         function updatePoseUI() {
@@ -1429,78 +1635,97 @@
             document.getElementById('poseRoomLivingBtn').classList.toggle('active', isLiv);
             document.getElementById('poseRoomBedroomBtn').classList.toggle('active', !isLiv);
 
-            const savedCount = ['walk', 'lie', 'sit'].filter((k) => state.poseAverages[k].samples > 0).length;
+            const savedCount = ['walk', 'sit', 'lie'].filter((k) => state.poseBaselines[k].samples > 0).length;
             const badgeText = savedCount + ' / 3 저장';
             document.getElementById('livingPoseCountBadge').textContent = badgeText;
             document.getElementById('bedroomPoseCountBadge').textContent = badgeText;
 
-            ['walk', 'lie', 'sit'].forEach((k) => {
+            ['walk', 'sit', 'lie'].forEach((k) => {
                 const cap = k.charAt(0).toUpperCase() + k.slice(1);
                 const btn = document.getElementById('poseBtn' + cap);
                 const st = document.getElementById('status' + cap);
                 if (btn) btn.classList.toggle('active', k === state.selectedPose);
                 if (st) {
-                    const avgObj = state.poseAverages[k];
-                    st.textContent = avgObj.samples > 0 ? '평균 ' + avgObj.avg : '미저장';
-                    st.classList.toggle('done', avgObj.samples > 0);
+                    const b = state.poseBaselines[k];
+                    st.innerHTML = b.samples > 0
+                        ? '척추' + b.avgSpineAngle + '°·무릎' + b.avgKneeAngle + '°<br>속도 ' + b.avgVelocity
+                        : '미저장';
+                    st.classList.toggle('done', b.samples > 0);
                 }
             });
 
-            const poseKo = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[state.selectedPose];
-            document.getElementById('posePreviewBadge').textContent = personDetection.personDetected
-                ? '사람 관절 인식됨 · ' + poseKo + ' 저장 준비 완료'
-                : '사람 인식 대기 중 · ' + poseKo;
+            updateStep2TelemetryUI();
         }
 
-        function getOverallPoseBaseline() {
-            const vals = ['walk', 'lie', 'sit'].map((k) => state.poseAverages[k].avg).filter((v) => v > 0);
-            if (!vals.length) return 15;
-            return vals.reduce((a, b) => a + b, 0) / vals.length;
-        }
+        // 실시간 관찰: 저장된 서기·앉기·눕기 관절 데이터와 비교하여 시간 단위 저장 및 급변/낙상/무움직임 판별
+        function updateMonitorSkeletonData() {
+            const s = skeletonState;
+            if (!s.detected) return;
 
-        function recordHourlyObservation(motionVal, poseType) {
-            if (!personDetection.personDetected) return;
+            document.getElementById('monitorPoseBadge').textContent =
+                '전신 관절(' + s.visibleCount + '점) · ' + s.poseLabelKo;
+            document.getElementById('coordReadout').textContent =
+                '척추 ' + s.spineAngleDeg + '° · 무릎 ' + s.kneeAngleDeg + '° · 속도 ' + s.jointVelocity;
 
+            // 급격한 낙상 감지: 서거나 앉아있다가 골반이 급강하(hipDropSpeed >= 55)하면서 척추가 수평(>= 55도)으로 꺾일 때
+            if (s.hipDropSpeed >= 55 && s.spineAngleDeg >= 55 && state.simMode === 'normal') {
+                startVoiceThreeQuestions('급격한 낙상 감지 (골반 급강하 + 척추 기울기 ' + s.spineAngleDeg + '°)');
+                return;
+            }
+
+            // 시간 단위 관절 움직임 평균 저장 및 저장된 자세 기준과 비교
             const now = new Date();
             const rec = getTodayRecord();
             const hourKey = String(now.getHours()).padStart(2, '0') + '시';
 
             if (!rec.hourlyAvg[hourKey]) {
-                rec.hourlyAvg[hourKey] = { count: 0, sumMotion: 0, avgMotion: 0, walk: 0, lie: 0, sit: 0 };
+                rec.hourlyAvg[hourKey] = {
+                    count: 0,
+                    sumVelocity: 0,
+                    avgVelocity: 0,
+                    walkSec: 0,
+                    sitSec: 0,
+                    lieSec: 0
+                };
             }
             const h = rec.hourlyAvg[hourKey];
             h.count += 1;
-            h.sumMotion += motionVal;
-            h.avgMotion = Math.round((h.sumMotion / h.count) * 10) / 10;
-            if (poseType === 'walk') {
-                h.walk += 1;
-                rec.phoneSteps += 4;
-            } else if (poseType === 'lie') {
-                h.lie += 1;
+            h.sumVelocity += s.jointVelocity;
+            h.avgVelocity = Math.round((h.sumVelocity / h.count) * 10) / 10;
+
+            if (s.inferredPose === 'walk') {
+                h.walkSec += 1;
+                if (s.jointVelocity >= 6) rec.phoneSteps += 2;
+            } else if (s.inferredPose === 'sit') {
+                h.sitSec += 1;
             } else {
-                h.sit += 1;
+                h.lieSec += 1;
             }
 
-            const baseline = getOverallPoseBaseline();
-            const diffPct = Math.round(((h.avgMotion - baseline) / Math.max(1, baseline)) * 100);
+            // 현재 감지된 자세(서기/앉기/눕기)의 저장된 기준 속도와 비교
+            const baseObj = state.poseBaselines[s.inferredPose];
+            const baseVel = baseObj && baseObj.samples > 0 ? Math.max(3, baseObj.avgVelocity) : 10;
+            const diffPct = Math.round(((s.jointVelocity - baseVel) / baseVel) * 100);
             const absDiff = Math.abs(diffPct);
 
             saveState();
-            updateMonitorMetrics(h.avgMotion, diffPct);
+            updateMonitorMetrics(h.avgVelocity, diffPct, s.poseLabelKo);
             populateDateSelector(rec.date);
 
-            if (absDiff >= 50 && state.simMode !== 'normal') {
-                startVoiceThreeQuestions('평균값 대비 ' + diffPct + '% 급변 감지');
+            // 저장된 기준값이 있을 때 50% 이상 급격한 움직임 변화 발생 시 음성 3회 확인 트리거
+            if (baseObj && baseObj.samples > 0 && absDiff >= 50 && s.jointVelocity >= 25 && state.simMode === 'normal') {
+                startVoiceThreeQuestions(s.poseLabelKo + ' 기준 대비 ' + (diffPct >= 0 ? '+' : '') + diffPct + '% 급변 감지');
             }
         }
 
-        function updateMonitorMetrics(currentAvg, diffPct) {
+        function updateMonitorMetrics(hourlyAvgVel, diffPct, poseKo) {
             const over50 = Math.abs(diffPct) >= 50;
             document.getElementById('liveCompareStrip').classList.toggle('warn', over50);
             document.getElementById('liveMatchRate').textContent =
-                '평균 ' + currentAvg + ' · 변화 ' + (diffPct >= 0 ? '+' : '') + diffPct + '%';
+                (poseKo || '관절') + ' · 변화 ' + (diffPct >= 0 ? '+' : '') + diffPct + '%';
         }
 
+        // 집 기준 위치추적 및 하루 이동 경로 저장
         function distanceMeters(lat1, lon1, lat2, lon2) {
             const R = 6371000;
             const toRad = (d) => (d * Math.PI) / 180;
@@ -1584,6 +1809,7 @@
             }
         }
 
+        // 낙상 / 무움직임 / 50% 이상 급변 시 음성 3회 질문 및 응답 확인 후 긴급 문자 발송
         function startNoMoveWatcher() {
             clearInterval(noMoveInterval);
             noMoveSeconds = 0;
@@ -1744,6 +1970,7 @@
             }
         }
 
+        // 하루 단위 리포트
         function populateDateSelector(preferredKey) {
             const sel = document.getElementById('dateSelector');
             if (!sel) return;
@@ -1762,12 +1989,12 @@
             if (!rec) return;
 
             const hours = Object.keys(rec.hourlyAvg).sort();
-            const hourAvgs = hours.map((h) => rec.hourlyAvg[h].avgMotion);
+            const hourAvgs = hours.map((h) => rec.hourlyAvg[h].avgVelocity);
             const dayAvg = hourAvgs.length
                 ? Math.round((hourAvgs.reduce((a, b) => a + b, 0) / hourAvgs.length) * 10) / 10
                 : 0;
-            const base = getOverallPoseBaseline();
-            const changePct = dayAvg > 0 ? Math.round(((dayAvg - base) / Math.max(1, base)) * 100) : 0;
+            const walkBase = state.poseBaselines.walk.samples > 0 ? state.poseBaselines.walk.avgVelocity : 10;
+            const changePct = dayAvg > 0 ? Math.round(((dayAvg - walkBase) / Math.max(1, walkBase)) * 100) : 0;
 
             document.getElementById('selectedDateBadge').textContent = dateKey;
             document.getElementById('repAvgScore').textContent = String(dayAvg);
@@ -1775,8 +2002,11 @@
             document.getElementById('repPhoneSteps').textContent = (rec.phoneSteps || 0).toLocaleString() + '보';
 
             document.getElementById('hourlyBreakdownText').textContent = hours.length
-                ? hours.map((h) => h + ': 평균 ' + rec.hourlyAvg[h].avgMotion + ' (' + rec.hourlyAvg[h].count + '회)').join(' · ')
-                : '시간 단위 저장 기록이 아직 없습니다.';
+                ? hours.map((h) => {
+                    const item = rec.hourlyAvg[h];
+                    return h + ': 평균속도 ' + item.avgVelocity + ' (서기' + item.walkSec + '/앉기' + item.sitSec + '/눕기' + item.lieSec + ')';
+                }).join(' · ')
+                : '시간 단위 관절 저장 기록이 아직 없습니다.';
 
             const routeBox = document.getElementById('dailyRouteList');
             routeBox.innerHTML = rec.routes.length
@@ -1792,17 +2022,17 @@
             const rec = getTodayRecord();
             const hours = Object.keys(rec.hourlyAvg).sort();
             const avgTxt = hours.length
-                ? hours.map((h) => h + ' 평균 ' + rec.hourlyAvg[h].avgMotion).join(', ')
+                ? hours.map((h) => h + ' 평균속도 ' + rec.hourlyAvg[h].avgVelocity).join(', ')
                 : '기록 없음';
             const routeTxt = rec.routes.length
                 ? rec.routes.map((r) => r.time + ' ' + r.label).join(' -> ')
                 : '경로 없음';
 
-            const body = '[하루 시니어 홈케어 리포트 · ' + rec.date + ']
+            const body = '[하루 시니어 홈케어 관절·이동 리포트 · ' + rec.date + ']
 ' +
                 '걸음: ' + rec.phoneSteps + '보
 ' +
-                '시간단위 평균: ' + avgTxt + '
+                '시간단위 관절 평균: ' + avgTxt + '
 ' +
                 '하루 이동경로: ' + routeTxt;
 
@@ -1814,7 +2044,7 @@
             }
         }
 
-        // 사람 전체 관절 좌표(랜드마크)만 자연스럽게 연결해 인식 (사각형 틀·가상 사람모양 없음)
+        // MediaPipe Pose 전신 관절 엔진 (사각형 박스·축소 막대기 없이 실제 33관절 연결선만 렌더링)
         function initPoseEngine() {
             if (mpPose || typeof window.Pose === 'undefined') return;
             try {
@@ -1825,77 +2055,16 @@
                     modelComplexity: 1,
                     smoothLandmarks: true,
                     enableSegmentation: false,
-                    minDetectionConfidence: 0.5,
-                    minTrackingConfidence: 0.5
+                    minDetectionConfidence: 0.45,
+                    minTrackingConfidence: 0.45
                 });
                 mpPose.onResults((res) => {
                     mpPoseBusy = false;
-                    if (res && res.poseLandmarks && res.poseLandmarks.length >= 25) {
-                        const lm = res.poseLandmarks;
-                        const core = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
-                        let vis = 0;
-                        let minX = 1, maxX = 0, minY = 1, maxY = 0;
-
-                        core.forEach((idx) => {
-                            const pt = lm[idx];
-                            if (pt && (pt.visibility === undefined || pt.visibility > 0.45)) {
-                                vis += 1;
-                                if (pt.x < minX) minX = pt.x;
-                                if (pt.x > maxX) maxX = pt.x;
-                                if (pt.y < minY) minY = pt.y;
-                                if (pt.y > maxY) maxY = pt.y;
-                            }
-                        });
-
-                        if (vis >= 5) {
-                            const hip = lm[23] || lm[24];
-                            const sho = lm[11] || lm[12];
-                            const knee = lm[25] || lm[26];
-                            const ankle = lm[27] || lm[28];
-                            const spanW = Math.max(0.05, maxX - minX);
-                            const spanH = Math.max(0.05, maxY - minY);
-
-                            let moveScore = 0;
-                            if (hip && prevHipPos) {
-                                const d = Math.hypot(hip.x - prevHipPos.x, hip.y - prevHipPos.y);
-                                moveScore = Math.min(100, Math.round(d * 650));
-                            }
-                            if (hip) prevHipPos = { x: hip.x, y: hip.y };
-
-                            let pType = 'walk';
-                            if (spanW > spanH * 1.25) {
-                                pType = 'lie';
-                            } else if (hip && knee && Math.abs(knee.y - hip.y) < spanH * 0.25) {
-                                pType = 'sit';
-                            } else if (ankle && hip && Math.abs(ankle.y - hip.y) >= spanH * 0.28) {
-                                pType = 'walk';
-                            } else if (sho && hip && Math.abs(hip.y - sho.y) < spanH * 0.22) {
-                                pType = 'sit';
-                            }
-
-                            lastPersonSeenAt = Date.now();
-                            personDetection = {
-                                personDetected: true,
-                                motionScore: moveScore,
-                                landmarks: lm,
-                                poseType: pType
-                            };
-
-                            if (moveScore >= 4) {
-                                resetNoMoveTimer();
-                            }
-
-                            if (state.monitoring) {
-                                const pLabel = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[pType];
-                                document.getElementById('monitorPoseBadge').textContent = '사람 관절 인식됨 · ' + pLabel;
-                                document.getElementById('coordReadout').textContent = '관절(' + vis + '점) · 움직임 ' + moveScore;
-                                if (moveScore >= 3) {
-                                    recordHourlyObservation(moveScore, pType);
-                                }
-                            } else if (state.step === 2) {
-                                updatePoseUI();
-                            }
-                        }
+                    if (res && res.poseLandmarks && res.poseLandmarks.length >= 29) {
+                        analyzeFullBodySkeleton(res.poseLandmarks, Date.now());
+                    } else {
+                        skeletonState.detected = false;
+                        skeletonState.landmarks = null;
                     }
                 });
                 mpPoseReady = true;
@@ -1904,78 +2073,63 @@
             }
         }
 
-        function startDetectionLoop() {
+        function startSkeletonRenderLoop() {
             initPoseEngine();
-            if (motionLoopId) cancelAnimationFrame(motionLoopId);
+            if (renderLoopId) cancelAnimationFrame(renderLoopId);
 
-            function frameLoop(now) {
-                if (cameraStream && motionWorkCtx && motionWorkCanvas) {
+            function loop(now) {
+                if (cameraStream) {
                     const vidId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
                     const vEl = document.getElementById(vidId);
-                    if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 250) {
-                        lastMotionSampleAt = now;
-
-                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 250) {
-                            lastMpSentAt = now;
-                            mpPoseBusy = true;
-                            mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
-                        }
-
-                        motionWorkCtx.drawImage(vEl, 0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
-                        const curr = motionWorkCtx.getImageData(0, 0, motionWorkCanvas.width, motionWorkCanvas.height);
-                        const freshPerson = (Date.now() - lastPersonSeenAt) < 1200;
-
-                        if (!freshPerson && prevMotionFrame) {
-                            let diff = 0;
-                            const d1 = curr.data;
-                            const d2 = prevMotionFrame.data;
-                            for (let i = 0; i < d1.length; i += 4) {
-                                if (Math.abs(d1[i] - d2[i]) + Math.abs(d1[i + 1] - d2[i + 1]) + Math.abs(d1[i + 2] - d2[i + 2]) > 75) {
-                                    diff += 1;
-                                }
-                            }
-                            const score = Math.min(100, Math.round((diff / (motionWorkCanvas.width * motionWorkCanvas.height)) * 350));
-                            if (diff >= 45 && score >= 5) {
-                                personDetection.personDetected = true;
-                                personDetection.motionScore = score;
-                                personDetection.landmarks = null;
-                                resetNoMoveTimer();
-                                if (state.monitoring) {
-                                    document.getElementById('monitorPoseBadge').textContent = '사람 움직임 인식됨';
-                                    document.getElementById('coordReadout').textContent = '사람움직임 · 강도 ' + score;
-                                    recordHourlyObservation(score, personDetection.poseType);
-                                } else if (state.step === 2) {
-                                    updatePoseUI();
-                                }
-                            } else {
-                                personDetection.personDetected = false;
-                                personDetection.motionScore = 0;
-                                personDetection.landmarks = null;
-                                if (state.monitoring) {
-                                    document.getElementById('monitorPoseBadge').textContent = '사람 인식 대기 중';
-                                    document.getElementById('coordReadout').textContent = '사람인식: 대기 중';
-                                } else if (state.step === 2) {
-                                    updatePoseUI();
-                                }
-                            }
-                        }
-                        prevMotionFrame = curr;
+                    if (vEl && vEl.readyState >= 2 && mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 120) {
+                        lastMpSentAt = now;
+                        mpPoseBusy = true;
+                        mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
                     }
-                    renderCanvas();
+                    if (now - lastSkeletonSeenAt > 1500 && skeletonState.detected) {
+                        skeletonState.detected = false;
+                        skeletonState.landmarks = null;
+                        if (state.step === 2 && !state.monitoring) updateStep2TelemetryUI();
+                        if (state.monitoring) {
+                            document.getElementById('monitorPoseBadge').textContent = '전신 관절 인식 대기 중';
+                            document.getElementById('coordReadout').textContent = '관절: 대기 중';
+                        }
+                    }
                 }
-                motionLoopId = requestAnimationFrame(frameLoop);
+                renderCanvas();
+                renderLoopId = requestAnimationFrame(loop);
             }
 
-            motionLoopId = requestAnimationFrame(frameLoop);
+            renderLoopId = requestAnimationFrame(loop);
+        }
+
+        // 비디오 object-fit: cover 보정 좌표를 사용해 화면 위 실제 사람 위치와 1:1 일치하는 전신 관절선 그리기
+        function mapVideoPointToCanvas(pt, vEl, cw, ch) {
+            if (!vEl || !vEl.videoWidth || !vEl.videoHeight) {
+                return { x: pt.x * cw, y: pt.y * ch };
+            }
+            const vw = vEl.videoWidth;
+            const vh = vEl.videoHeight;
+            const scale = Math.max(cw / vw, ch / vh);
+            const scaledW = vw * scale;
+            const scaledH = vh * scale;
+            const offsetX = (cw - scaledW) * 0.5;
+            const offsetY = (ch - scaledH) * 0.5;
+            return {
+                x: pt.x * scaledW + offsetX,
+                y: pt.y * scaledH + offsetY
+            };
         }
 
         function renderCanvas() {
             const canvasId = state.monitoring ? 'skeletonCanvas' : (state.step === 2 ? 'posePreviewCanvas' : 'roomScanCanvas');
+            const vidId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
             const canvas = document.getElementById(canvasId);
+            const vEl = document.getElementById(vidId);
             if (!canvas) return;
             const rect = canvas.getBoundingClientRect();
             const w = Math.max(240, Math.round(rect.width || 360));
-            const h = Math.max(150, Math.round(rect.height || 200));
+            const h = Math.max(150, Math.round(rect.height || 225));
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
@@ -1987,7 +2141,7 @@
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('카메라를 켜면 사람 및 가구를 인식합니다', w * 0.5, h * 0.5);
+                ctx.fillText('카메라를 켜면 사람 전신 관절과 가구를 인식합니다', w * 0.5, h * 0.5);
                 return;
             }
 
@@ -2002,47 +2156,73 @@
                 return;
             }
 
-            // 실제 감지된 관절 좌표만 그대로 연결해 표시 (사각형 틀·가상 사람모양 없음)
-            if (personDetection.personDetected && personDetection.landmarks) {
-                const lm = personDetection.landmarks;
-                const links = [
-                    [11, 12], [11, 13], [13, 15],
-                    [12, 14], [14, 16],
+            // 사각형 틀 전혀 없이 실제 사람 전신 33관절(얼굴·어깨·팔꿈치·손목·손가락·척추·골반·무릎·발목·발끝)을 그대로 연결
+            if (skeletonState.detected && skeletonState.landmarks) {
+                const lm = skeletonState.landmarks;
+                const connections = [
+                    // 어깨-팔-손
+                    [11, 12], [11, 13], [13, 15], [15, 17], [15, 19], [15, 21],
+                    [12, 14], [14, 16], [16, 18], [16, 20], [16, 22],
+                    // 몸통(어깨-골반)
                     [11, 23], [12, 24], [23, 24],
-                    [23, 25], [25, 27],
-                    [24, 26], [26, 28]
+                    // 다리-발목-발끝
+                    [23, 25], [25, 27], [27, 29], [27, 31], [29, 31],
+                    [24, 26], [26, 28], [28, 30], [28, 32], [30, 32],
+                    // 얼굴 기준선
+                    [0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [5, 6]
                 ];
 
                 ctx.strokeStyle = '#34d399';
                 ctx.lineWidth = 3;
                 ctx.lineCap = 'round';
-                links.forEach(([a, b]) => {
+                connections.forEach(([a, b]) => {
                     const p1 = lm[a];
                     const p2 = lm[b];
-                    if (p1 && p2 && (p1.visibility === undefined || p1.visibility > 0.45) && (p2.visibility === undefined || p2.visibility > 0.45)) {
+                    if (isVisible(p1, 0.35) && isVisible(p2, 0.35)) {
+                        const c1 = mapVideoPointToCanvas(p1, vEl, w, h);
+                        const c2 = mapVideoPointToCanvas(p2, vEl, w, h);
                         ctx.beginPath();
-                        ctx.moveTo(p1.x * w, p1.y * h);
-                        ctx.lineTo(p2.x * w, p2.y * h);
+                        ctx.moveTo(c1.x, c1.y);
+                        ctx.lineTo(c2.x, c2.y);
                         ctx.stroke();
                     }
                 });
 
-                [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
+                // 목/척추 중앙선(어깨 중심 -> 골반 중심) 추가 연결
+                const shoMid = midpoint(isVisible(lm[11], 0.35) ? lm[11] : null, isVisible(lm[12], 0.35) ? lm[12] : null);
+                const hipMid = midpoint(isVisible(lm[23], 0.35) ? lm[23] : null, isVisible(lm[24], 0.35) ? lm[24] : null);
+                if (shoMid && hipMid) {
+                    const cs = mapVideoPointToCanvas(shoMid, vEl, w, h);
+                    const chPt = mapVideoPointToCanvas(hipMid, vEl, w, h);
+                    ctx.strokeStyle = '#6ee7b7';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(cs.x, cs.y);
+                    ctx.lineTo(chPt.x, chPt.y);
+                    ctx.stroke();
+                }
+
+                // 관절 포인트 점 표시
+                [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].forEach((idx) => {
                     const pt = lm[idx];
-                    if (pt && (pt.visibility === undefined || pt.visibility > 0.45)) {
-                        ctx.fillStyle = '#ffffff';
+                    if (isVisible(pt, 0.35)) {
+                        const cp = mapVideoPointToCanvas(pt, vEl, w, h);
+                        ctx.fillStyle = idx === 0 ? '#fde68a' : '#ffffff';
                         ctx.beginPath();
-                        ctx.arc(pt.x * w, pt.y * h, 4, 0, Math.PI * 2);
+                        ctx.arc(cp.x, cp.y, idx === 0 ? 5 : 4, 0, Math.PI * 2);
                         ctx.fill();
+                        ctx.strokeStyle = '#0f766e';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
                     }
                 });
-            } else if (!personDetection.personDetected) {
+            } else {
                 ctx.fillStyle = 'rgba(9, 13, 22, 0.55)';
-                ctx.fillRect(w * 0.5 - 105, h * 0.5 - 15, 210, 30);
+                ctx.fillRect(w * 0.5 - 125, h * 0.5 - 15, 250, 30);
                 ctx.fillStyle = '#fde68a';
                 ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('사람 인식 대기 중', w * 0.5, h * 0.5 + 4);
+                ctx.fillText('전신 관절 인식 대기 중 (전신이 보이게 비춰주세요)', w * 0.5, h * 0.5 + 4);
             }
         }
 
@@ -2051,10 +2231,9 @@
                 cameraStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
                 cameraStream = null;
             }
-            prevMotionFrame = null;
-            prevHipPos = null;
-            personDetection.personDetected = false;
-            personDetection.landmarks = null;
+            skeletonState.detected = false;
+            skeletonState.landmarks = null;
+            skeletonState.prevLandmarks = null;
             cameraTarget = null;
             ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
@@ -2116,7 +2295,7 @@
                     try { await vEl.play(); } catch (_) {}
                 }
                 if (bEl) bEl.textContent = '카메라 끄기';
-                startDetectionLoop();
+                startSkeletonRenderLoop();
                 renderCanvas();
             } finally {
                 cameraBusy = false;
@@ -2174,10 +2353,10 @@
             populateDateSelector();
             switchMonitorTab('monitor');
             startNoMoveWatcher();
-            startDetectionLoop();
+            startSkeletonRenderLoop();
             recordCurrentLocationToRoute('관찰 시작 위치');
             addLog('관찰시작 (' + (sourceLabel || '실행') + ')', 'ok');
-            speakVoice('관찰을 시작합니다.');
+            speakVoice('전신 관절 관찰을 시작합니다.');
             toggleRealCamera('monitor', true);
         }
 
@@ -2300,9 +2479,9 @@
             onClick('poseRoomLivingBtn', () => selectPoseRoom('living'));
             onClick('poseRoomBedroomBtn', () => selectPoseRoom('bedroom'));
             onClick('poseBtnWalk', () => selectPoseType('walk'));
-            onClick('poseBtnLie', () => selectPoseType('lie'));
             onClick('poseBtnSit', () => selectPoseType('sit'));
-            onClick('btnSavePose', savePoseAverageFromPerson);
+            onClick('poseBtnLie', () => selectPoseType('lie'));
+            onClick('btnSavePose', savePoseSkeletonBaseline);
 
             onClick('btnStartObserveFromStep1', () => startObservationMode('1단계 관찰시작'));
             onClick('btnStartObserveFromStep2', () => startObservationMode('2단계 관찰시작'));
@@ -2328,15 +2507,15 @@
                 state.simMode = 'normal';
                 resetNoMoveTimer();
                 document.getElementById('headerStatusDot').classList.remove('danger');
-                updateMonitorMetrics(Math.round(getOverallPoseBaseline() * 10) / 10, 0);
-                addLog('정상 범위 내 활동 유지', 'ok');
+                updateMonitorMetrics(0, 0, '정상');
+                addLog('관절 기준 범위 내 활동 유지', 'ok');
             });
             onClick('btnSim50Change', () => {
                 state.simMode = 'spike';
-                startVoiceThreeQuestions('평균값 대비 +55% 급변 감지');
+                startVoiceThreeQuestions('관절 기준 대비 +55% 급변 감지');
             });
             onClick('btnSimNoMove', () => startVoiceThreeQuestions('무움직임 감지'));
-            onClick('btnSimFall', () => startVoiceThreeQuestions('낙상 감지'));
+            onClick('btnSimFall', () => startVoiceThreeQuestions('급격한 낙상 감지'));
             onClick('btnClearLogs', () => {
                 state.logs = [];
                 saveState();
