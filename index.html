@@ -1112,7 +1112,7 @@
     <canvas id="motionWorkCanvas" width="96" height="72" style="display:none;"></canvas>
 
     <script>
-        const STORAGE_KEY = 'senior_care_daily_v1';
+        const STORAGE_KEY = 'senior_care_daily_v2';
         const DAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
         function formatDateKey(dateObj) {
@@ -1128,8 +1128,8 @@
                 dayName: dayName,
                 phoneSteps: 0,
                 alertCount: 0,
-                hourlyAvg: {},   // { '09시': { count: 3, sumMotion: 45, avgMotion: 15, walk: 1, lie: 1, sit: 1 } }
-                routes: []       // { time, lat, lng, distFromHomeM, label }
+                hourlyAvg: {},
+                routes: []
             };
         }
 
@@ -1148,7 +1148,6 @@
                 selectedFurniture: ['침대', '쇼파', '의자'],
                 poseEditRoom: 'living',
                 selectedPose: 'walk',
-                // 각 자세별 평균 움직임 저장값
                 poseAverages: {
                     walk: { samples: 0, sum: 0, avg: 0 },
                     lie: { samples: 0, sum: 0, avg: 0 },
@@ -1163,7 +1162,7 @@
                 seniorAddress: '경기도 고양시 일산동구 성현로 (상세주소 입력)',
                 seniorAge: 78,
                 seniorDisease: '고혈압 · 당뇨 (아침 복약)',
-                homeLocation: null, // { lat, lng, savedAt }
+                homeLocation: null,
                 nightBoost: true,
                 simMode: 'normal',
                 logs: [],
@@ -1209,13 +1208,11 @@
         let lastMotionSampleAt = 0;
         let motionLoopId = null;
 
-        // 사람 인식 상태 (사람인식을 기본으로 함)
         let personDetection = {
             personDetected: false,
             motionScore: 0,
-            box: null,
             landmarks: null,
-            poseType: 'walk' // 'walk' | 'lie' | 'sit'
+            poseType: 'walk'
         };
 
         let mpPose = null;
@@ -1326,7 +1323,6 @@
             }).join('');
         }
 
-        // 1단계: 가구(침대·쇼파·의자) 인식 및 공간 기준 저장
         function selectRoomZone(zone) {
             state.selectedRoomZone = zone;
             saveState();
@@ -1335,7 +1331,6 @@
         }
 
         function toggleFurnitureChip(btn) {
-            const name = btn.dataset.furniture;
             btn.classList.toggle('active');
             const activeList = Array.from(document.querySelectorAll('.f-chip.active')).map((b) => b.dataset.furniture);
             state.selectedFurniture = activeList.length ? activeList : ['침대', '쇼파', '의자'];
@@ -1391,7 +1386,6 @@
                 '거실(' + (livSaved ? '저장됨' : '미저장') + ') · 침실(' + (bedSaved ? '저장됨' : '미저장') + ') / 대상 가구: ' + state.selectedFurniture.join(', ');
         }
 
-        // 2단계: 사람 인식을 기본으로 하고 사람이 감지된 상태의 움직임만 평균값으로 저장
         function selectPoseRoom(room) {
             state.poseEditRoom = room;
             saveState();
@@ -1406,8 +1400,8 @@
 
         function savePoseAverageFromPerson() {
             if (!cameraStream || !personDetection.personDetected) {
-                showToast('사람이 먼저 인식되어야 자세 움직임 평균값을 저장할 수 있습니다.');
-                addLog('자세 저장 보류: 사람 미인식', 'warn');
+                showToast('사람 관절이 먼저 인식되어야 자세 움직임 평균값을 저장할 수 있습니다.');
+                addLog('자세 저장 보류: 사람 관절 미인식', 'warn');
                 return;
             }
 
@@ -1454,11 +1448,10 @@
 
             const poseKo = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[state.selectedPose];
             document.getElementById('posePreviewBadge').textContent = personDetection.personDetected
-                ? '사람 인식됨 · ' + poseKo + ' 저장 준비 완료'
+                ? '사람 관절 인식됨 · ' + poseKo + ' 저장 준비 완료'
                 : '사람 인식 대기 중 · ' + poseKo;
         }
 
-        // 평균값 기준 시간 단위 데이터 저장 및 50% 이상 급변 감지
         function getOverallPoseBaseline() {
             const vals = ['walk', 'lie', 'sit'].map((k) => state.poseAverages[k].avg).filter((v) => v > 0);
             if (!vals.length) return 15;
@@ -1508,7 +1501,6 @@
                 '평균 ' + currentAvg + ' · 변화 ' + (diffPct >= 0 ? '+' : '') + diffPct + '%';
         }
 
-        // 집 기준 위치추적 및 하루 이동 경로 저장
         function distanceMeters(lat1, lon1, lat2, lon2) {
             const R = 6371000;
             const toRad = (d) => (d * Math.PI) / 180;
@@ -1536,7 +1528,6 @@
                     showToast('현재 위치가 집 기준으로 저장되었습니다.');
                 },
                 () => {
-                    // GPS 권한 미허용 시 기본 테스트 좌표 저장
                     state.homeLocation = { lat: 37.6584, lng: 126.8320, savedAt: new Date().toLocaleTimeString('ko-KR') };
                     saveState();
                     updateHomeLocationUI();
@@ -1593,7 +1584,6 @@
             }
         }
 
-        // 낙상 또는 무움직임 시 음성 3회 질문 및 응답 확인 후 긴급 문자 발송
         function startNoMoveWatcher() {
             clearInterval(noMoveInterval);
             noMoveSeconds = 0;
@@ -1725,10 +1715,14 @@
             const lastRoute = rec.routes[rec.routes.length - 1];
             const locSummary = lastRoute ? lastRoute.label + ' (' + lastRoute.lat + ', ' + lastRoute.lng + ')' : state.seniorAddress;
 
-            const smsText = '[AI 시니어 홈케어 긴급 문자]\n' +
-                '상황: ' + reason + '\n' +
-                '위치: ' + locSummary + '\n' +
-                '주소: ' + state.seniorAddress + '\n' +
+            const smsText = '[AI 시니어 홈케어 긴급 문자]
+' +
+                '상황: ' + reason + '
+' +
+                '위치: ' + locSummary + '
+' +
+                '주소: ' + state.seniorAddress + '
+' +
                 '대상자: ' + state.seniorAge + '세 / ' + state.seniorDisease;
 
             const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
@@ -1750,7 +1744,6 @@
             }
         }
 
-        // 하루 단위 리포트 조회 및 하루 단위 데이터 전송
         function populateDateSelector(preferredKey) {
             const sel = document.getElementById('dateSelector');
             if (!sel) return;
@@ -1805,9 +1798,12 @@
                 ? rec.routes.map((r) => r.time + ' ' + r.label).join(' -> ')
                 : '경로 없음';
 
-            const body = '[하루 시니어 홈케어 리포트 · ' + rec.date + ']\n' +
-                '걸음: ' + rec.phoneSteps + '보\n' +
-                '시간단위 평균: ' + avgTxt + '\n' +
+            const body = '[하루 시니어 홈케어 리포트 · ' + rec.date + ']
+' +
+                '걸음: ' + rec.phoneSteps + '보
+' +
+                '시간단위 평균: ' + avgTxt + '
+' +
                 '하루 이동경로: ' + routeTxt;
 
             const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
@@ -1818,7 +1814,7 @@
             }
         }
 
-        // 사람인식 기반 감지 루프 (사람이 인식된 상태의 움직임만 저장)
+        // 사람 전체 관절 좌표(랜드마크)만 자연스럽게 연결해 인식 (사각형 틀·가상 사람모양 없음)
         function initPoseEngine() {
             if (mpPose || typeof window.Pose === 'undefined') return;
             try {
@@ -1839,9 +1835,10 @@
                         const core = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
                         let vis = 0;
                         let minX = 1, maxX = 0, minY = 1, maxY = 0;
+
                         core.forEach((idx) => {
                             const pt = lm[idx];
-                            if (pt && (pt.visibility === undefined || pt.visibility > 0.4)) {
+                            if (pt && (pt.visibility === undefined || pt.visibility > 0.45)) {
                                 vis += 1;
                                 if (pt.x < minX) minX = pt.x;
                                 if (pt.x > maxX) maxX = pt.x;
@@ -1854,35 +1851,47 @@
                             const hip = lm[23] || lm[24];
                             const sho = lm[11] || lm[12];
                             const knee = lm[25] || lm[26];
-                            const w = Math.max(0.08, maxX - minX);
-                            const h = Math.max(0.08, maxY - minY);
+                            const ankle = lm[27] || lm[28];
+                            const spanW = Math.max(0.05, maxX - minX);
+                            const spanH = Math.max(0.05, maxY - minY);
 
-                            let moveScore = 8;
+                            let moveScore = 0;
                             if (hip && prevHipPos) {
                                 const d = Math.hypot(hip.x - prevHipPos.x, hip.y - prevHipPos.y);
-                                moveScore = Math.min(100, Math.max(4, Math.round(d * 600)));
+                                moveScore = Math.min(100, Math.round(d * 650));
                             }
                             if (hip) prevHipPos = { x: hip.x, y: hip.y };
 
                             let pType = 'walk';
-                            if (w > h * 1.18) pType = 'lie';
-                            else if (hip && sho && knee && Math.abs(knee.y - hip.y) < Math.abs(hip.y - sho.y) * 0.55) pType = 'sit';
+                            if (spanW > spanH * 1.25) {
+                                pType = 'lie';
+                            } else if (hip && knee && Math.abs(knee.y - hip.y) < spanH * 0.25) {
+                                pType = 'sit';
+                            } else if (ankle && hip && Math.abs(ankle.y - hip.y) >= spanH * 0.28) {
+                                pType = 'walk';
+                            } else if (sho && hip && Math.abs(hip.y - sho.y) < spanH * 0.22) {
+                                pType = 'sit';
+                            }
 
                             lastPersonSeenAt = Date.now();
                             personDetection = {
                                 personDetected: true,
                                 motionScore: moveScore,
-                                box: { x: minX, y: minY, w, h },
                                 landmarks: lm,
                                 poseType: pType
                             };
-                            resetNoMoveTimer();
+
+                            if (moveScore >= 4) {
+                                resetNoMoveTimer();
+                            }
 
                             if (state.monitoring) {
                                 const pLabel = { walk: '걷기', lie: '눕기', sit: '앉은 자세' }[pType];
-                                document.getElementById('monitorPoseBadge').textContent = '사람 인식됨 · ' + pLabel;
-                                document.getElementById('coordReadout').textContent = '사람인식(' + vis + '점) · 움직임 ' + moveScore;
-                                recordHourlyObservation(moveScore, pType);
+                                document.getElementById('monitorPoseBadge').textContent = '사람 관절 인식됨 · ' + pLabel;
+                                document.getElementById('coordReadout').textContent = '관절(' + vis + '점) · 움직임 ' + moveScore;
+                                if (moveScore >= 3) {
+                                    recordHourlyObservation(moveScore, pType);
+                                }
                             } else if (state.step === 2) {
                                 updatePoseUI();
                             }
@@ -1906,7 +1915,7 @@
                     if (vEl && vEl.readyState >= 2 && now - lastMotionSampleAt >= 250) {
                         lastMotionSampleAt = now;
 
-                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 260) {
+                        if (mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 250) {
                             lastMpSentAt = now;
                             mpPoseBusy = true;
                             mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
@@ -1929,10 +1938,11 @@
                             if (diff >= 45 && score >= 5) {
                                 personDetection.personDetected = true;
                                 personDetection.motionScore = score;
+                                personDetection.landmarks = null;
                                 resetNoMoveTimer();
                                 if (state.monitoring) {
                                     document.getElementById('monitorPoseBadge').textContent = '사람 움직임 인식됨';
-                                    document.getElementById('coordReadout').textContent = '사람인식 · 움직임 ' + score;
+                                    document.getElementById('coordReadout').textContent = '사람움직임 · 강도 ' + score;
                                     recordHourlyObservation(score, personDetection.poseType);
                                 } else if (state.step === 2) {
                                     updatePoseUI();
@@ -1940,7 +1950,6 @@
                             } else {
                                 personDetection.personDetected = false;
                                 personDetection.motionScore = 0;
-                                personDetection.box = null;
                                 personDetection.landmarks = null;
                                 if (state.monitoring) {
                                     document.getElementById('monitorPoseBadge').textContent = '사람 인식 대기 중';
@@ -1982,46 +1991,52 @@
                 return;
             }
 
-            // 1단계: 가구 인식 표시 (십자가/사람모양 없음)
             if (!state.monitoring && state.step === 1) {
                 const zone = state.selectedRoomZone || 'living';
                 if (state.roomCaptures[zone].saved) {
-                    ctx.strokeStyle = '#10b981';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(14, 14, w - 28, h - 28);
                     ctx.fillStyle = '#6ee7b7';
                     ctx.font = 'bold 12px sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText('공간 저장됨 · 가구: ' + state.roomCaptures[zone].furniture.join(', '), w * 0.5, h - 22);
+                    ctx.fillText('공간 저장됨 · 가구: ' + state.roomCaptures[zone].furniture.join(', '), w * 0.5, h - 18);
                 }
                 return;
             }
 
-            // 2단계 및 4단계: 사람인식 기반 표시 (가상 고정 사람모양 없음)
-            if (personDetection.personDetected && personDetection.box) {
-                const bx = personDetection.box.x * w;
-                const by = personDetection.box.y * h;
-                const bw = personDetection.box.w * w;
-                const bh = personDetection.box.h * h;
-                ctx.strokeStyle = '#34d399';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(bx, by, bw, bh);
+            // 실제 감지된 관절 좌표만 그대로 연결해 표시 (사각형 틀·가상 사람모양 없음)
+            if (personDetection.personDetected && personDetection.landmarks) {
+                const lm = personDetection.landmarks;
+                const links = [
+                    [11, 12], [11, 13], [13, 15],
+                    [12, 14], [14, 16],
+                    [11, 23], [12, 24], [23, 24],
+                    [23, 25], [25, 27],
+                    [24, 26], [26, 28]
+                ];
 
-                if (personDetection.landmarks) {
-                    const lm = personDetection.landmarks;
-                    const links = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-                    ctx.strokeStyle = '#34d399';
-                    ctx.lineWidth = 2.5;
-                    links.forEach(([a, b]) => {
-                        if (lm[a] && lm[b]) {
-                            ctx.beginPath();
-                            ctx.moveTo(lm[a].x * w, lm[a].y * h);
-                            ctx.lineTo(lm[b].x * w, lm[b].y * h);
-                            ctx.stroke();
-                        }
-                    });
-                }
-            } else {
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                links.forEach(([a, b]) => {
+                    const p1 = lm[a];
+                    const p2 = lm[b];
+                    if (p1 && p2 && (p1.visibility === undefined || p1.visibility > 0.45) && (p2.visibility === undefined || p2.visibility > 0.45)) {
+                        ctx.beginPath();
+                        ctx.moveTo(p1.x * w, p1.y * h);
+                        ctx.lineTo(p2.x * w, p2.y * h);
+                        ctx.stroke();
+                    }
+                });
+
+                [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
+                    const pt = lm[idx];
+                    if (pt && (pt.visibility === undefined || pt.visibility > 0.45)) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(pt.x * w, pt.y * h, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                });
+            } else if (!personDetection.personDetected) {
                 ctx.fillStyle = 'rgba(9, 13, 22, 0.55)';
                 ctx.fillRect(w * 0.5 - 105, h * 0.5 - 15, 210, 30);
                 ctx.fillStyle = '#fde68a';
@@ -2039,6 +2054,7 @@
             prevMotionFrame = null;
             prevHipPos = null;
             personDetection.personDetected = false;
+            personDetection.landmarks = null;
             cameraTarget = null;
             ['setupVideo', 'poseVideo', 'monitorVideo'].forEach((id) => {
                 const v = document.getElementById(id);
@@ -2207,7 +2223,6 @@
             }
         }
 
-        // 앱 실행과 충전 시작 동시 실행 지원
         function setupChargingAutoRun() {
             if (!('getBattery' in navigator)) return;
             navigator.getBattery().then((battery) => {
