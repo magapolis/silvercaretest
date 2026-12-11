@@ -62,6 +62,8 @@
         .overlay-tag.left { left:10px; pointer-events:none; max-width:62%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .overlay-tag.right { right:10px; color:#fff; background:rgba(15,118,110,.95); border-color:rgba(204,251,241,.45); }
         .overlay-tag.night-btn { top:auto; bottom:10px; right:10px; color:#fde68a; background:rgba(30,41,59,.9); border-color:rgba(251,191,36,.45); }
+        .overlay-tag.engine-btn { top:auto; bottom:10px; left:10px; color:#bae6fd; background:rgba(15,23,42,.88); border-color:rgba(56,189,248,.4); }
+        .overlay-tag.engine-btn.warn { color:#fde68a; border-color:rgba(245,158,11,.65); background:rgba(120,53,15,.9); }
         .card-box { background:#fff; border:1px solid #e6edf3; border-radius:18px; padding:11px 13px; box-shadow:0 4px 12px rgba(15,23,42,.04); }
         .room-capture-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .room-capture-btn { padding:10px 8px; border-radius:14px; border:1.5px solid var(--slate-200); background:#fff; color:var(--slate-900); display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; }
@@ -74,6 +76,7 @@
         .f-chip.active { background:var(--teal-100); border-color:var(--teal-700); color:var(--teal-950); }
         .btn-primary { width:100%; padding:13px 14px; border-radius:15px; border:none; background:linear-gradient(135deg,#0d9488 0%,#0f766e 100%); color:#fff; font-size:14.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 6px 16px rgba(13,148,136,.22); }
         .btn-primary.emerald { background:linear-gradient(135deg,#10b981 0%,#059669 100%); box-shadow:0 6px 16px rgba(5,150,105,.25); }
+        .btn-primary:disabled { opacity:.55; cursor:not-allowed; }
         .btn-secondary { padding:12px; border-radius:15px; border:1px solid var(--slate-200); background:var(--slate-100); color:var(--slate-800); font-size:13.5px; font-weight:800; }
         .btn-row { display:flex; gap:8px; margin-top:auto; padding-top:4px; flex-wrap:wrap; }
         .pose-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
@@ -82,6 +85,9 @@
         .pose-status { font-size:10px; font-weight:700; color:var(--slate-500); text-align:center; line-height:1.3; }
         .pose-status.done { color:#047857; }
         .joint-telemetry-box { background:#f8fafc; border:1px solid var(--slate-200); border-radius:13px; padding:8px 10px; font-size:11px; font-weight:700; color:var(--slate-700); display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; }
+        .calib-progress-wrap { background:#f0fdfa; border:1px solid #99f6e4; border-radius:13px; padding:8px 10px; display:flex; flex-direction:column; gap:5px; }
+        .calib-progress-bar { width:100%; height:8px; background:#cbd5e1; border-radius:999px; overflow:hidden; }
+        .calib-progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#0d9488,#10b981); transition:width .2s ease; }
         .form-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .form-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
         .field-label { display:block; font-size:11.5px; font-weight:800; color:var(--slate-700); margin-bottom:3px; }
@@ -91,10 +97,12 @@
         .mic-meter-fill { height:100%; width:15%; background:linear-gradient(90deg,#10b981,#059669); transition:width .12s ease; }
         .monitor-screen { flex:1; display:flex; flex-direction:column; background:#090d16; color:#fff; overflow:hidden; }
         .monitor-top-bar { background:#111827; border-bottom:1px solid var(--slate-800); padding:9px 12px; display:flex; flex-direction:column; gap:7px; }
-        .dock-privacy-row { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
-        .pill-btn { font-size:11px; font-weight:800; padding:5px 9px; border-radius:11px; border:1px solid transparent; }
+        .dock-privacy-row { display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap; }
+        .pill-btn { font-size:10.5px; font-weight:800; padding:5px 8px; border-radius:11px; border:1px solid transparent; }
         .pill-btn.undocked { background:rgba(245,158,11,.18); border-color:rgba(251,191,36,.55); color:#fcd34d; }
         .pill-btn.privacy { background:rgba(15,118,110,.3); border-color:rgba(94,234,212,.45); color:var(--teal-100); }
+        .pill-btn.engine-ok { background:rgba(16,185,129,.22); border-color:rgba(52,211,153,.5); color:#a7f3d0; }
+        .pill-btn.engine-warn { background:rgba(244,63,94,.24); border-color:rgba(251,113,133,.55); color:#fecdd3; }
         .sub-tab-bar { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:#090d16; padding:4px; border-radius:13px; border:1px solid var(--slate-800); }
         .sub-tab-btn { padding:8px 6px; border-radius:9px; border:none; background:transparent; color:#94a3b8; font-size:11.5px; font-weight:800; }
         .sub-tab-btn.active { background:var(--teal-700); color:#fff; }
@@ -106,15 +114,15 @@
         .mini-action-btn { padding:6px 9px; border-radius:9px; border:1px solid rgba(110,231,183,.45); background:rgba(16,185,129,.2); color:#d1fae5; font-size:11px; font-weight:800; white-space:nowrap; }
         .action-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
         .mode-btn { background:#111827; border:1.5px solid var(--slate-700); border-radius:14px; padding:8px 10px; color:#fff; display:flex; align-items:center; gap:7px; text-align:left; }
-        .mode-btn.warn-btn { background:#451a03; border:1.5px solid var(--amber-500); }
-        .mode-btn.fall-btn { background:#4c0519; border:1.5px solid var(--rose-500); }
+        .mode-btn.warn-btn { background:#451a03; border-color:var(--amber-500); }
+        .mode-btn.fall-btn { background:#4c0519; border-color:var(--rose-500); }
         .log-card { flex:1; min-height:85px; background:#111827; border:1px solid var(--slate-800); border-radius:16px; padding:9px 11px; display:flex; flex-direction:column; }
         .log-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-family:monospace; margin-top:5px; }
         .log-row { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid rgba(51,65,85,.5); padding-bottom:3px; }
         .report-tab-body { flex:1; display:flex; flex-direction:column; background:var(--slate-50); color:var(--slate-900); padding:12px; gap:10px; overflow-y:auto; }
         .stat-grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
         .stat-pill-box { background:var(--slate-100); border-radius:12px; padding:9px 6px; text-align:center; }
-        .stat-val { font-size:14.5px; font-weight:900; color:var(--teal-900); }
+        .stat-val { font-size:14px; font-weight:900; color:var(--teal-900); }
         .stat-lbl { font-size:10.5px; font-weight:700; color:var(--slate-600); margin-top:2px; }
         .route-box { background:#f8fafc; border:1px solid var(--slate-200); border-radius:12px; padding:8px 10px; font-size:11.5px; max-height:110px; overflow-y:auto; }
         .chat-tab-body { flex:1; display:flex; flex-direction:column; background:var(--slate-50); color:var(--slate-900); overflow:hidden; }
@@ -150,6 +158,7 @@
         </div>
     </header>
 
+    <!-- 1단계: 거실 · 침실 가구 인식 및 공간 기준 저장 -->
     <section id="step1Screen" class="step-screen">
         <div class="stepper-bar"><div class="stepper-seg active"></div><div class="stepper-seg"></div><div class="stepper-seg"></div></div>
         <div>
@@ -191,12 +200,13 @@
         </div>
     </section>
 
+    <!-- 2단계: 15초 움직임 감지 평균값 저장 -->
     <section id="step2Screen" class="step-screen hidden">
         <div class="stepper-bar"><div class="stepper-seg active"></div><div class="stepper-seg active"></div><div class="stepper-seg"></div></div>
         <div>
-            <span class="step-badge">STEP 02 · 사람 전신 관절 벡터 기준 저장</span>
-            <h1 class="step-heading">서있기(걷기) · 앉은 자세 · 눕기 관절 기준</h1>
-            <p class="step-desc">사각 틀 없이 사람 전신 관절을 추적해 자세별 각도·속도 기준을 저장합니다.</p>
+            <span class="step-badge">STEP 02 · 15초 움직임 감지 전신 관절 초기값</span>
+            <h1 class="step-heading">걷기 · 앉은 자세 · 눕기 15초 평균 저장</h1>
+            <p class="step-desc">실제 사람 전신 관절을 15초간 연속 측정해 자세별 평균 각도·속도 초기값을 저장합니다.</p>
         </div>
         <div class="room-capture-grid">
             <button type="button" id="poseRoomLivingBtn" class="room-capture-btn active">
@@ -213,6 +223,7 @@
             <canvas id="posePreviewCanvas"></canvas>
             <div id="posePreviewBadge" class="overlay-tag left">전신 관절 인식 대기 중</div>
             <button type="button" id="btnPoseCamToggle" class="overlay-tag right">카메라 켜기</button>
+            <button type="button" id="btnRetryPoseEngine2" class="overlay-tag engine-btn">AI 관절엔진 확인 중</button>
             <button type="button" id="btnToggleNightBoost2" class="overlay-tag night-btn">야간 저조도 보정: 켜짐</button>
         </div>
         <div class="joint-telemetry-box">
@@ -221,12 +232,19 @@
             <span id="telDetectedPose">실시간 판정: 대기 중</span>
             <span id="telJointCount">인식 관절 수: 0 / 33</span>
         </div>
+        <div class="calib-progress-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;color:var(--teal-900);">
+                <span id="calibProgressLabel">15초 움직임 측정 대기 중</span>
+                <span id="calibProgressSec">0.0 / 15.0초</span>
+            </div>
+            <div class="calib-progress-bar"><div id="calibProgressFill" class="calib-progress-fill"></div></div>
+        </div>
         <div class="pose-grid">
-            <button type="button" id="poseBtnWalk" class="pose-btn active"><span>서기·걷기</span><span id="statusWalk" class="pose-status">미저장</span></button>
+            <button type="button" id="poseBtnWalk" class="pose-btn active"><span>걷기·서기</span><span id="statusWalk" class="pose-status">미저장</span></button>
             <button type="button" id="poseBtnSit" class="pose-btn"><span>앉은 자세</span><span id="statusSit" class="pose-status">미저장</span></button>
             <button type="button" id="poseBtnLie" class="pose-btn"><span>눕기</span><span id="statusLie" class="pose-status">미저장</span></button>
         </div>
-        <button type="button" id="btnSavePose" class="btn-primary">현재 자세 전신 관절 기준값 저장</button>
+        <button type="button" id="btnSavePose" class="btn-primary">현재 자세 15초 움직임 감지 평균 저장 시작</button>
         <div class="btn-row">
             <button type="button" id="btnStartObserveFromStep2" class="btn-primary emerald hidden" style="width:100%;">관찰시작</button>
             <button type="button" id="btnBackToStep1" class="btn-secondary" style="width:34%;">← 이전</button>
@@ -234,12 +252,13 @@
         </div>
     </section>
 
+    <!-- 3단계: 스케줄 · 집 기준 위치 · 하루 리포트 · 119 -->
     <section id="step3Screen" class="step-screen hidden">
         <div class="stepper-bar"><div class="stepper-seg active"></div><div class="stepper-seg active"></div><div class="stepper-seg active"></div></div>
         <div>
             <span class="step-badge">STEP 03 · 집 기준 위치 · 하루 리포트 · 119</span>
             <h1 class="step-heading">생활 스케줄 · 집 기준 위치 · 긴급 신고</h1>
-            <p class="step-desc">집 기준 위치추적과 하루 단위 리포트 전송, 50% 이상 급변·낙상·무움직임 음성 확인을 설정합니다.</p>
+            <p class="step-desc">집 기준 위치추적(반경 100m 이탈·야간 배회 감지)과 하루 단위 리포트(폰 사용·생활반응 포함) 전송을 설정합니다.</p>
         </div>
         <div class="card-box" style="display:flex;flex-direction:column;gap:8px;">
             <div style="font-size:12.5px;font-weight:900;color:var(--teal-900);">일상 스케줄 세팅</div>
@@ -251,7 +270,7 @@
         </div>
         <div class="card-box" style="display:flex;flex-direction:column;gap:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:12.5px;font-weight:900;color:var(--teal-900);">집 기준 위치추적</span>
+                <span style="font-size:12.5px;font-weight:900;color:var(--teal-900);">집 기준 위치추적 &amp; 반경 이탈(100m)</span>
                 <button type="button" id="btnSetHomeLocation" class="mini-action-btn" style="background:var(--teal-800);color:#fff;">현재 위치를 집 기준으로 저장</button>
             </div>
             <div id="homeBaseInfo" style="font-size:11.5px;font-weight:700;color:var(--slate-600);">집 기준 위치: 미등록</div>
@@ -286,11 +305,13 @@
         </div>
     </section>
 
+    <!-- 4단계: 실시간 관찰 & 비거치 생활반응 & 하루 리포트 -->
     <section id="monitorScreen" class="monitor-screen hidden">
         <div class="monitor-top-bar">
             <div class="dock-privacy-row">
-                <button type="button" id="dockStatusBtn" class="pill-btn undocked">충전/독립 실행 연동 활성</button>
-                <button type="button" id="btnNightBoostMonitor" class="pill-btn privacy">야간 저조도 보정 ON</button>
+                <button type="button" id="dockStatusBtn" class="pill-btn undocked">거치·휴대 겸용 감지</button>
+                <button type="button" id="btnEngineStatusMonitor" class="pill-btn engine-ok">AI 관절엔진 확인 중</button>
+                <button type="button" id="btnNightBoostMonitor" class="pill-btn privacy">야간 보정 ON</button>
             </div>
             <div class="sub-tab-bar">
                 <button type="button" id="subTabMonitor" class="sub-tab-btn active">실시간 관찰</button>
@@ -300,7 +321,7 @@
         </div>
 
         <div id="monitorTabContent" class="monitor-body">
-            <div class="canvas-box" style="height:225px;">
+            <div class="canvas-box" style="height:215px;">
                 <video id="monitorVideo" autoplay playsinline muted class="hidden night-boost"></video>
                 <canvas id="skeletonCanvas"></canvas>
                 <div id="monitorPoseBadge" class="overlay-tag left">전신 관절 인식 대기 중</div>
@@ -310,72 +331,102 @@
                     <span id="inactivityReadout">무움직임 경과: 0초</span>
                 </div>
             </div>
+
+            <!-- 비거치 휴대·사용 시간 및 생활반응 실시간 표시 카드 -->
             <div class="phone-step-card">
-                <div>
-                    <div style="font-size:11px;font-weight:800;color:#6ee7b7;">집 기준 위치 &amp; 하루 이동 경로</div>
-                    <div id="locationStatusReadout" style="font-size:12.5px;font-weight:900;color:#fff;margin-top:2px;">집 기준 거리: 확인 중 · 오늘 경로 0지점</div>
+                <div style="min-width:0;">
+                    <div style="font-size:11px;font-weight:800;color:#6ee7b7;">비거치 휴대폰 사용 · 생활반응 &amp; 집 기준 반경(100m)</div>
+                    <div id="lifeReactionReadout" style="font-size:12px;font-weight:900;color:#fff;margin-top:2px;">
+                        폰 사용 0초 · 생활반응 0회 · 최근 반응: 대기
+                    </div>
+                    <div id="locationStatusReadout" style="font-size:11px;font-weight:700;color:#cbd5e1;margin-top:2px;">
+                        집 기준 거리: 확인 중 · 오늘 경로 0지점
+                    </div>
                 </div>
-                <div style="display:flex;gap:5px;flex-shrink:0;">
-                    <button type="button" id="btnRecordLocationNow" class="mini-action-btn">위치 기록</button>
-                    <button type="button" id="btnAddSimSteps" class="mini-action-btn">+500보</button>
+                <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+                    <div style="display:flex;gap:4px;">
+                        <button type="button" id="btnEnableMotion" class="mini-action-btn">휴대센서</button>
+                        <button type="button" id="btnRecordLocationNow" class="mini-action-btn">위치기록</button>
+                    </div>
+                    <button type="button" id="btnAddSimSteps" class="mini-action-btn">+500보 · 활동</button>
                 </div>
             </div>
+
             <div id="liveCompareStrip" class="compare-strip">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-weight:800;color:#6ee7b7;">관절 기준 대비 변화 (50%+ 급변·낙상·무움직임 알림)</span>
+                    <span style="font-weight:800;color:#6ee7b7;">관절·반경·야간배회 감시 (50%+ 급변·낙상·무움직임)</span>
                     <span id="liveMatchRate" style="font-weight:900;color:#fff;">변화 0% · 정상</span>
                 </div>
-                <div style="color:#cbd5e1;font-size:11px;">서기·앉기·눕기 관절 벡터 기준 시간 단위 누적 중 · 급격한 낙상·50% 이상 급변·무움직임 시 음성 3회 확인</div>
+                <div id="engineFallbackHint" style="color:#cbd5e1;font-size:11px;">
+                    거치대 미설치 시에도 화면 터치·모션 센서·충전·걸음·음성으로 생활반응과 하루 폰 사용시간을 일 단위로 자동 기록합니다.
+                </div>
             </div>
+
             <div class="action-grid-2">
                 <button type="button" id="btnSimNormalRest" class="mode-btn"><span>정상</span><div><div style="font-size:12px;font-weight:800;">관절 기준 범위 내</div></div></button>
                 <button type="button" id="btnSim50Change" class="mode-btn warn-btn"><span>50%+</span><div><div style="font-size:12px;font-weight:800;color:#fde68a;">평균 50% 이상 급변</div></div></button>
                 <button type="button" id="btnSimNoMove" class="mode-btn fall-btn"><span>무움직임</span><div><div style="font-size:12px;font-weight:800;color:#fecdd3;">무움직임 음성 3회 확인</div></div></button>
-                <button type="button" id="btnSimFall" class="mode-btn fall-btn"><span>낙상</span><div><div style="font-size:12px;font-weight:800;color:#fecdd3;">급격한 낙상 음성 3회 확인</div></div></button>
+                <button type="button" id="btnSimFall" class="mode-btn fall-btn"><span>낙상·이탈</span><div><div style="font-size:12px;font-weight:800;color:#fecdd3;">낙상·반경이탈 음성 3회</div></div></button>
             </div>
+
             <div class="log-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-size:11.5px;font-weight:800;color:#cbd5e1;">시간 단위 관절 데이터 · 음성 3회 확인 · 긴급 문자 로그</span>
+                    <span style="font-size:11.5px;font-weight:800;color:#cbd5e1;">시간 단위 관절 · 생활반응 · 반경이탈 · 긴급 문자 로그</span>
                     <button type="button" id="btnClearLogs" style="background:none;border:none;color:#94a3b8;font-size:11px;">지우기</button>
                 </div>
                 <div id="eventLogList" class="log-list"></div>
             </div>
         </div>
 
+        <!-- 하루 단위 리포트 탭 -->
         <div id="reportTabContent" class="report-tab-body hidden">
             <div class="card-box" style="display:flex;flex-direction:column;gap:7px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <label for="dateSelector" class="field-label" style="margin:0;">조회 일자 선택 (하루 단위)</label>
-                    <span style="font-size:11px;font-weight:800;color:#0f766e;">시간 단위 관절 데이터 저장</span>
+                    <label for="dateSelector" class="field-label" style="margin:0;">조회 일자 선택 (일 단위 누적 저장)</label>
+                    <span style="font-size:11px;font-weight:800;color:#0f766e;">폰 사용·활동시간 포함</span>
                 </div>
                 <select id="dateSelector" class="field-input"></select>
             </div>
             <div class="card-box">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-                    <span style="font-size:13.5px;font-weight:900;color:#0f172a;">시간 단위 관절 평균 및 하루 활동 요약</span>
+                    <span style="font-size:13.5px;font-weight:900;color:#0f172a;">하루 활동시간 · 폰 사용시간 · 관절 요약</span>
                     <span id="selectedDateBadge" style="font-size:11.5px;font-weight:800;color:#0f766e;">오늘</span>
                 </div>
                 <div class="stat-grid-3">
+                    <div class="stat-pill-box"><div id="repPhoneUseMin" class="stat-val">0초</div><div class="stat-lbl">하루 폰 사용시간</div></div>
+                    <div class="stat-pill-box"><div id="repActiveTimeMin" class="stat-val">0초</div><div class="stat-lbl">총 활동·반응시간</div></div>
+                    <div class="stat-pill-box"><div id="repPhoneSteps" class="stat-val">0보</div><div class="stat-lbl">하루 걸음 수</div></div>
+                </div>
+                <div class="stat-grid-3" style="margin-top:7px;">
                     <div class="stat-pill-box"><div id="repAvgScore" class="stat-val">0.0</div><div class="stat-lbl">시간당 관절 움직임</div></div>
                     <div class="stat-pill-box"><div id="repChangePct" class="stat-val">0%</div><div class="stat-lbl">기준 대비 변화율</div></div>
-                    <div class="stat-pill-box"><div id="repPhoneSteps" class="stat-val">0보</div><div class="stat-lbl">하루 걸음</div></div>
+                    <div class="stat-pill-box"><div id="repLifeSignalCnt" class="stat-val">0회</div><div class="stat-lbl">비거치 생활반응</div></div>
                 </div>
-                <div id="hourlyBreakdownText" style="margin-top:8px;padding:9px;border-radius:11px;background:#f0fdfa;border:1px solid #ccfbf1;font-size:11.5px;font-weight:700;color:#115e59;line-height:1.45;">시간 단위 관절 저장 기록이 아직 없습니다.</div>
+                <div id="poseDurationSummary" style="margin-top:8px;padding:8px 9px;border-radius:11px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;font-weight:700;color:#334155;">
+                    자세·활동 누적: 걷기·서기 0초 · 앉기 0초 · 눕기 0초 · 비거치 반응 0회
+                </div>
+                <div id="hourlyBreakdownText" style="margin-top:7px;padding:9px;border-radius:11px;background:#f0fdfa;border:1px solid #ccfbf1;font-size:11.5px;font-weight:700;color:#115e59;line-height:1.45;">시간 단위 관절 저장 기록이 아직 없습니다.</div>
                 <div style="margin-top:8px;">
-                    <div style="font-size:12px;font-weight:800;color:var(--slate-800);margin-bottom:4px;">집 기준 하루 이동 경로</div>
+                    <div style="font-size:12px;font-weight:800;color:var(--slate-800);margin-bottom:4px;">집 기준 하루 이동 경로 &amp; 반경 상태</div>
                     <div id="dailyRouteList" class="route-box">이동 경로 기록 없음</div>
                 </div>
             </div>
             <div class="card-box" style="display:flex;flex-direction:column;gap:7px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-size:13px;font-weight:900;">하루 단위 데이터 전송</span>
+                    <span style="font-size:13px;font-weight:900;">하루 단위 데이터 전송 및 내보내기</span>
                     <span id="dailyReportScheduleText" style="font-size:11px;font-weight:800;color:#059669;">매일 20:00 기준</span>
                 </div>
                 <div id="dailyTargetInfo" style="font-size:11.5px;font-weight:700;color:#475569;">수신 번호: 010-0000-0000</div>
-                <button type="button" id="btnSendDailyNow" class="btn-primary emerald">하루 리포트 데이터 지금 전송</button>
+                <button type="button" id="btnSendDailyNow" class="btn-primary emerald">하루 리포트 지금 전송</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                    <button type="button" id="btnCopyDailyReport" class="btn-secondary" style="padding:9px 6px;font-size:11.5px;">리포트 복사</button>
+                    <button type="button" id="btnExportTxtReport" class="btn-secondary" style="padding:9px 6px;font-size:11.5px;">TXT 저장</button>
+                    <button type="button" id="btnExportJsonReport" class="btn-secondary" style="padding:9px 6px;font-size:11.5px;">JSON 저장</button>
+                </div>
             </div>
         </div>
 
+        <!-- 시니어 음성대화 탭 -->
         <div id="chatTabContent" class="chat-tab-body hidden">
             <div id="chatStream" class="chat-stream">
                 <div class="bubble-row-ai">
@@ -397,6 +448,7 @@
         </div>
     </section>
 
+    <!-- 음성 3회 확인 모달 -->
     <div id="fallAlertModal" class="overlay-modal fall-theme hidden">
         <div class="card-modal-box" style="text-align:center;">
             <div id="alertBadgeType" style="font-size:14px;font-weight:900;color:#e11d48;">음성 상태 확인 (1 / 3회 질문)</div>
@@ -414,6 +466,7 @@
         </div>
     </div>
 
+    <!-- 긴급 문자 발송 및 119 연결 모달 -->
     <div id="emergencySentModal" class="overlay-modal fall-theme hidden">
         <div class="card-modal-box" style="text-align:center;">
             <div style="font-size:14px;font-weight:900;color:#e11d48;">긴급 문자 발송 및 119 연결</div>
@@ -427,6 +480,7 @@
         </div>
     </div>
 
+    <!-- 상태 복구 모달 -->
     <div id="safeRecoveryOverlay" class="overlay-modal hidden">
         <div class="card-modal-box">
             <h2 style="font-size:18px;font-weight:900;margin:0 0 10px;">상태 복구</h2>
@@ -440,30 +494,84 @@
 <div id="toastBanner" class="toast-banner hidden"></div>
 
 <script>
-const STORAGE_KEY = 'senior_care_skeleton_v6';
+const STORAGE_KEY = 'senior_care_skeleton_v8';
 const DAY_NAMES = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+const CALIBRATION_TARGET_SEC = 15.0;
+const HOME_GEOFENCE_RADIUS_M = 100;
 
 function formatDateKey(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+
 function createDailyRecord(dateKey, dayName) {
-    return { date: dateKey, dayName: dayName, phoneSteps: 0, alertCount: 0, hourlyAvg: {}, routes: [] };
+    return {
+        date: dateKey,
+        dayName: dayName,
+        phoneSteps: 0,
+        phoneUsageSeconds: 0,
+        activeActivitySeconds: 0,
+        walkSecTotal: 0,
+        sitSecTotal: 0,
+        lieSecTotal: 0,
+        lifeReactionCount: 0,
+        lastReactionSource: '대기',
+        lastReactionTime: '-',
+        alertCount: 0,
+        geofenceAlertCount: 0,
+        dailyReportAutoSent: false,
+        hourlyAvg: {},
+        routes: []
+    };
 }
+
 function createEmptyPoseBaseline() {
-    return { samples: 0, sumVelocity: 0, avgVelocity: 0, sumSpineAngle: 0, avgSpineAngle: 0, sumKneeAngle: 0, avgKneeAngle: 0, sumHipY: 0, avgHipY: 0 };
+    return {
+        samples: 0,
+        durationSec: 0,
+        sumVelocity: 0,
+        avgVelocity: 0,
+        sumSpineAngle: 0,
+        avgSpineAngle: 0,
+        sumKneeAngle: 0,
+        avgKneeAngle: 0,
+        sumHipY: 0,
+        avgHipY: 0
+    };
 }
+
 function loadState() {
     const today = new Date(), todayKey = formatDateKey(today);
     const fallback = {
-        step: 1, monitoring: false, subTab: 'monitor', selectedRoomZone: 'living',
-        roomCaptures: { living: { saved: false, furniture: ['침대','쇼파','의자'] }, bedroom: { saved: false, furniture: ['침대','쇼파','의자'] } },
-        selectedFurniture: ['침대','쇼파','의자'], poseEditRoom: 'living', selectedPose: 'walk',
-        poseBaselines: { walk: createEmptyPoseBaseline(), sit: createEmptyPoseBaseline(), lie: createEmptyPoseBaseline() },
-        sleepStart: '22:00', medTime: '08:30', outdoorTime: '14:00', dailyReportTime: '20:00',
-        guardianPhone: '010-0000-0000', emergency119Phone: '119',
-        seniorAddress: '경기도 고양시 일산동구 성현로 (상세주소 입력)', seniorAge: 78,
-        seniorDisease: '고혈압 · 당뇨 (아침 복약)', homeLocation: null, nightBoost: true,
-        simMode: 'normal', logs: [], dailyRecords: { [todayKey]: createDailyRecord(todayKey, DAY_NAMES[today.getDay()]) }
+        step: 1,
+        monitoring: false,
+        subTab: 'monitor',
+        selectedRoomZone: 'living',
+        roomCaptures: {
+            living: { saved: false, furniture: ['침대','쇼파','의자'] },
+            bedroom: { saved: false, furniture: ['침대','쇼파','의자'] }
+        },
+        selectedFurniture: ['침대','쇼파','의자'],
+        poseEditRoom: 'living',
+        selectedPose: 'walk',
+        poseBaselines: {
+            walk: createEmptyPoseBaseline(),
+            sit: createEmptyPoseBaseline(),
+            lie: createEmptyPoseBaseline()
+        },
+        sleepStart: '22:00',
+        medTime: '08:30',
+        outdoorTime: '14:00',
+        dailyReportTime: '20:00',
+        guardianPhone: '010-0000-0000',
+        emergency119Phone: '119',
+        seniorAddress: '경기도 고양시 일산동구 성현로 (상세주소 입력)',
+        seniorAge: 78,
+        seniorDisease: '고혈압 · 당뇨 (아침 복약)',
+        homeLocation: null,
+        nightBoost: true,
+        simMode: 'normal',
+        logs: [],
+        dailyRecords: { [todayKey]: createDailyRecord(todayKey, DAY_NAMES[today.getDay()]) }
     };
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -480,14 +588,16 @@ function loadState() {
         };
         if (!m.dailyRecords || typeof m.dailyRecords !== 'object') m.dailyRecords = {};
         if (!m.dailyRecords[todayKey]) m.dailyRecords[todayKey] = createDailyRecord(todayKey, DAY_NAMES[today.getDay()]);
+        else m.dailyRecords[todayKey] = Object.assign(createDailyRecord(todayKey, DAY_NAMES[today.getDay()]), m.dailyRecords[todayKey]);
         return m;
-    } catch (_) { return fallback; }
+    } catch (_) {
+        return fallback;
+    }
 }
 
 let state = loadState();
 let cameraStream = null, cameraTarget = null, cameraBusy = false;
 
-// 관절 인식 상태를 단일 진실 소스(Single Source of Truth)로 관리
 let skeletonState = {
     detected: false,
     visibleCount: 0,
@@ -503,55 +613,337 @@ let skeletonState = {
     poseLabelKo: '대기 중'
 };
 
-let mpPose = null, mpPoseReady = false, mpPoseBusy = false, lastMpSentAt = 0, lastSkeletonSeenAt = 0, renderLoopId = null;
+let poseCalibSession = {
+    active: false,
+    pose: 'walk',
+    room: 'living',
+    elapsedSec: 0,
+    lastTickMs: 0,
+    samples: 0,
+    sumVelocity: 0,
+    sumSpineAngle: 0,
+    sumKneeAngle: 0,
+    sumHipY: 0
+};
+
+// MediaPipe 엔진 상태 관리 ('loading' | 'ready' | 'fallback')
+let mpPose = null;
+let mpEngineStatus = 'loading';
+let mpPoseBusy = false;
+let lastMpSentAt = 0;
+let lastSkeletonSeenAt = 0;
+let renderLoopId = null;
+
 let noMoveSeconds = 0, noMoveInterval = null, alertTimer = null, alertQuestionIndex = 0, alertCountdown = 20;
 let speechRecognizer = null, isSpeaking = false, toastTimer = null, micStream = null, micAnim = null;
 
-function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
+let lastPhoneInteractionAt = Date.now();
+let lastAccelSignalAt = 0;
+let lastStepAccelAt = 0;
+let phoneMotionSensorActive = false;
+let scheduleNotifiedToday = { med: '', sleep: '', outdoor: '' };
+let lastGeofenceAlertAt = 0;
+let nightWanderingWalkSec = 0;
+let wakeLockSentinel = null;
+
+function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+}
+
 function getTodayRecord() {
     const now = new Date(), key = formatDateKey(now);
-    if (!state.dailyRecords[key]) state.dailyRecords[key] = createDailyRecord(key, DAY_NAMES[now.getDay()]);
+    if (!state.dailyRecords[key]) {
+        state.dailyRecords[key] = createDailyRecord(key, DAY_NAMES[now.getDay()]);
+    } else {
+        state.dailyRecords[key] = Object.assign(createDailyRecord(key, DAY_NAMES[now.getDay()]), state.dailyRecords[key]);
+    }
     return state.dailyRecords[key];
 }
+
 function hasBaselineSaved() {
     return !!(state.roomCaptures.living.saved && state.roomCaptures.bedroom.saved &&
         state.poseBaselines.walk.samples > 0 && state.poseBaselines.sit.samples > 0 && state.poseBaselines.lie.samples > 0);
 }
+
 function updateObserveButtonsVisibility() {
     const show = hasBaselineSaved();
-    ['btnStartObserveFromStep1','btnStartObserveFromStep2'].forEach((id) => { const b = document.getElementById(id); if (b) b.classList.toggle('hidden', !show); });
+    ['btnStartObserveFromStep1','btnStartObserveFromStep2'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle('hidden', !show);
+    });
 }
+
 function showToast(msg) {
     const el = document.getElementById('toastBanner');
     if (!el) return;
-    el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
 }
+
 function speakVoice(text, onDone) {
-    if (!('speechSynthesis' in window)) { isSpeaking = false; if (typeof onDone === 'function') onDone(); return; }
+    if (!('speechSynthesis' in window)) {
+        isSpeaking = false;
+        if (typeof onDone === 'function') onDone();
+        return;
+    }
     try {
-        window.speechSynthesis.cancel(); isSpeaking = true;
-        const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.volume = 1.0; u.rate = 0.95;
-        const done = () => { isSpeaking = false; if (typeof onDone === 'function') onDone(); };
-        u.onend = done; u.onerror = done; window.speechSynthesis.speak(u);
-    } catch (_) { isSpeaking = false; if (typeof onDone === 'function') onDone(); }
+        window.speechSynthesis.cancel();
+        isSpeaking = true;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ko-KR';
+        u.volume = 1.0;
+        u.rate = 0.95;
+        const done = () => {
+            isSpeaking = false;
+            if (typeof onDone === 'function') onDone();
+        };
+        u.onend = done;
+        u.onerror = done;
+        window.speechSynthesis.speak(u);
+    } catch (_) {
+        isSpeaking = false;
+        if (typeof onDone === 'function') onDone();
+    }
 }
+
 function addLog(text, type) {
     const t = new Date().toTimeString().slice(0, 8);
     state.logs.unshift({ t, text, type: type || 'ok' });
-    if (state.logs.length > 45) state.logs.pop();
-    saveState(); renderLogs();
+    if (state.logs.length > 55) state.logs.pop();
+    saveState();
+    renderLogs();
 }
+
 function renderLogs() {
     const el = document.getElementById('eventLogList');
     if (!el) return;
-    if (!state.logs.length) { el.innerHTML = '<div style="color:#64748b;">기록된 로그가 없습니다.</div>'; return; }
+    if (!state.logs.length) {
+        el.innerHTML = '<div style="color:#64748b;">기록된 로그가 없습니다.</div>';
+        return;
+    }
     el.innerHTML = state.logs.map((x) => {
         const c = x.type === 'err' ? '#fda4af' : (x.type === 'warn' ? '#fde68a' : '#6ee7b7');
         return '<div class="log-row"><span style="color:#94a3b8;">[' + x.t + ']</span><span style="color:' + c + ';">' + x.text + '</span></div>';
     }).join('');
 }
 
+function formatSecondsToMinText(sec) {
+    const totalSec = Math.max(0, Math.round(sec || 0));
+    if (totalSec < 60) return totalSec + '초';
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    if (m < 60) return s > 0 ? (m + '분 ' + s + '초') : (m + '분');
+    const h = Math.floor(m / 60);
+    const rm = m % 60;
+    return h + '시간 ' + rm + '분';
+}
+
+/* =========================================================================
+   [보완 기능 ②] MediaPipe Pose 엔진 상태 배지 & 오프라인 폴백 안내
+   ========================================================================= */
+function updateEngineStatusUI() {
+    const step2Btn = document.getElementById('btnRetryPoseEngine2');
+    const monBtn = document.getElementById('btnEngineStatusMonitor');
+    const hintEl = document.getElementById('engineFallbackHint');
+
+    if (mpEngineStatus === 'ready') {
+        if (step2Btn) {
+            step2Btn.textContent = 'AI 관절엔진: 준비 완료';
+            step2Btn.classList.remove('warn');
+        }
+        if (monBtn) {
+            monBtn.textContent = 'AI 관절엔진 정상';
+            monBtn.className = 'pill-btn engine-ok';
+        }
+        if (hintEl) {
+            hintEl.textContent = 'AI 33관절 추적 엔진 정상 동작 중 · 비거치 시에도 터치·센서·충전·음성으로 생활반응을 자동 기록합니다.';
+        }
+    } else if (mpEngineStatus === 'fallback') {
+        if (step2Btn) {
+            step2Btn.textContent = 'AI 관절엔진: 오프라인 폴백(재시도)';
+            step2Btn.classList.add('warn');
+        }
+        if (monBtn) {
+            monBtn.textContent = '폴백 모드(센서·화면 감지)';
+            monBtn.className = 'pill-btn engine-warn';
+        }
+        if (hintEl) {
+            hintEl.textContent = '외부 AI 관절 스크립트 미연결 상태입니다. 휴대폰 모션 센서·화면 터치·충전·음성 감지로 자동 대체 작동합니다.';
+        }
+    } else {
+        if (step2Btn) {
+            step2Btn.textContent = 'AI 관절엔진: 로딩 중...';
+            step2Btn.classList.remove('warn');
+        }
+        if (monBtn) {
+            monBtn.textContent = 'AI 관절엔진 로딩 중';
+            monBtn.className = 'pill-btn engine-ok';
+        }
+    }
+}
+
+function initPoseEngine(forceRetry) {
+    if (forceRetry) {
+        mpPose = null;
+        mpEngineStatus = 'loading';
+        updateEngineStatusUI();
+    }
+    if (mpPose) return;
+
+    if (typeof window.Pose === 'undefined') {
+        mpEngineStatus = 'fallback';
+        updateEngineStatusUI();
+        return;
+    }
+
+    try {
+        mpPose = new window.Pose({
+            locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + file
+        });
+        mpPose.setOptions({
+            modelComplexity: 1,
+            smoothLandmarks: true,
+            enableSegmentation: false,
+            minDetectionConfidence: 0.45,
+            minTrackingConfidence: 0.45
+        });
+        mpPose.onResults((res) => {
+            mpPoseBusy = false;
+            if (mpEngineStatus !== 'ready') {
+                mpEngineStatus = 'ready';
+                updateEngineStatusUI();
+            }
+            if (res && res.poseLandmarks && res.poseLandmarks.length >= 29) {
+                analyzeFullBodySkeleton(res.poseLandmarks, Date.now());
+            } else {
+                skeletonState.detected = false;
+                skeletonState.landmarks = null;
+            }
+        });
+        mpEngineStatus = 'ready';
+        updateEngineStatusUI();
+    } catch (_) {
+        mpEngineStatus = 'fallback';
+        updateEngineStatusUI();
+    }
+}
+
+/* =========================================================================
+   거치대 미설치 상태에서도 생활반응 & 하루 폰 사용시간 기록
+   ========================================================================= */
+function registerLifeReaction(sourceLabel, addActivitySec) {
+    const now = Date.now();
+    const rec = getTodayRecord();
+    const timeStr = new Date().toTimeString().slice(0, 5);
+
+    lastPhoneInteractionAt = now;
+    rec.lifeReactionCount = (rec.lifeReactionCount || 0) + 1;
+    rec.lastReactionSource = sourceLabel;
+    rec.lastReactionTime = timeStr;
+    if (addActivitySec && addActivitySec > 0) {
+        rec.activeActivitySeconds = (rec.activeActivitySeconds || 0) + addActivitySec;
+    }
+
+    resetNoMoveTimer();
+    saveState();
+    updateLifeReactionUI();
+}
+
+function updateLifeReactionUI() {
+    const rec = getTodayRecord();
+    const el = document.getElementById('lifeReactionReadout');
+    if (!el) return;
+    const useTxt = formatSecondsToMinText(rec.phoneUsageSeconds || 0);
+    const actTxt = formatSecondsToMinText(rec.activeActivitySeconds || 0);
+    el.textContent = '폰 사용 ' + useTxt + ' · 활동 ' + actTxt + ' · 생활반응 ' + (rec.lifeReactionCount || 0) + '회 (' + rec.lastReactionSource + ' ' + rec.lastReactionTime + ')';
+}
+
+function setupNonDockedLifeTrackers() {
+    const onUserTouchOrKey = () => {
+        const now = Date.now();
+        if (now - lastPhoneInteractionAt >= 4000) {
+            registerLifeReaction('폰 화면 사용', 3);
+        } else {
+            lastPhoneInteractionAt = now;
+            resetNoMoveTimer();
+        }
+    };
+    ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach((ev) => {
+        window.addEventListener(ev, onUserTouchOrKey, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            registerLifeReaction('화면 켜짐/앱 복귀', 5);
+            requestWakeLockSafe();
+        }
+    });
+
+    if (typeof window.DeviceMotionEvent !== 'undefined' && typeof window.DeviceMotionEvent.requestPermission !== 'function') {
+        attachDeviceMotionListener();
+    }
+}
+
+function attachDeviceMotionListener() {
+    if (phoneMotionSensorActive) return;
+    window.addEventListener('devicemotion', (e) => {
+        const acc = e.acceleration || e.accelerationIncludingGravity;
+        if (!acc) return;
+        const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+        const now = Date.now();
+        const threshold = e.acceleration && e.acceleration.x !== null ? 1.35 : 11.5;
+        if (mag > threshold && now - lastAccelSignalAt > 3000) {
+            lastAccelSignalAt = now;
+            registerLifeReaction('폰 휴대 움직임', 3);
+        }
+        if (mag > 12.4 && now - lastStepAccelAt > 480) {
+            lastStepAccelAt = now;
+            const rec = getTodayRecord();
+            rec.phoneSteps = (rec.phoneSteps || 0) + 1;
+            saveState();
+        }
+    }, { passive: true });
+    phoneMotionSensorActive = true;
+    const btn = document.getElementById('btnEnableMotion');
+    if (btn) btn.textContent = '센서활성';
+}
+
+async function enablePhoneMotionSensorManual() {
+    if (phoneMotionSensorActive) {
+        registerLifeReaction('휴대 센서 확인', 2);
+        showToast('휴대폰 움직임 센서가 이미 활성화되어 있습니다.');
+        return;
+    }
+    try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res !== 'granted') {
+                showToast('모션 센서 권한을 허용해 주세요.');
+                return;
+            }
+        }
+        attachDeviceMotionListener();
+        registerLifeReaction('휴대 센서 연결', 3);
+        showToast('비거치 휴대폰 움직임·걸음 센서가 연결되었습니다.');
+    } catch (_) {
+        showToast('이 기기에서는 터치·충전·카메라로 생활반응을 자동 감지합니다.');
+    }
+}
+
+async function requestWakeLockSafe() {
+    try {
+        if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        }
+    } catch (_) {}
+}
+
+/* =========================================================================
+   전신 관절 분석 (MediaPipe Pose)
+   ========================================================================= */
 function angleBetweenThreePoints(a, b, c) {
     if (!a || !b || !c) return 180;
     const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
@@ -559,8 +951,12 @@ function angleBetweenThreePoints(a, b, c) {
     if (m1 < 1e-5 || m2 < 1e-5) return 180;
     return Math.round((Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)))) * 180) / Math.PI);
 }
-function midpoint(p1, p2) { return (p1 && p2) ? { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 } : (p1 || p2 || null); }
-function isVisible(pt, th = 0.35) { return pt && (pt.visibility === undefined || pt.visibility >= th); }
+function midpoint(p1, p2) {
+    return (p1 && p2) ? { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 } : (p1 || p2 || null);
+}
+function isVisible(pt, th = 0.35) {
+    return pt && (pt.visibility === undefined || pt.visibility >= th);
+}
 
 function analyzeFullBodySkeleton(lm, nowMs) {
     const tracked = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
@@ -578,7 +974,7 @@ function analyzeFullBodySkeleton(lm, nowMs) {
     const lHip = isVisible(lm[23], 0.3) ? lm[23] : null, rHip = isVisible(lm[24], 0.3) ? lm[24] : null;
     const lKnee = isVisible(lm[25], 0.3) ? lm[25] : null, rKnee = isVisible(lm[26], 0.3) ? lm[26] : null;
     const lAnk = isVisible(lm[27], 0.3) ? lm[27] : null, rAnk = isVisible(lm[28], 0.3) ? lm[28] : null;
-    const shoMid = midpoint(lSho, rSho), hipMid = midpoint(lHip, rHip), kneeMid = midpoint(lKnee, rKnee), ankMid = midpoint(lAnk, rAnk);
+    const shoMid = midpoint(lSho, rSho), hipMid = midpoint(lHip, rHip), ankMid = midpoint(lAnk, rAnk);
 
     let spineAngleDeg = 0;
     if (shoMid && hipMid) {
@@ -596,14 +992,16 @@ function analyzeFullBodySkeleton(lm, nowMs) {
         let distSum = 0, pairCnt = 0;
         [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach((idx) => {
             const c = lm[idx], p = skeletonState.prevLandmarks[idx];
-            if (isVisible(c, 0.35) && isVisible(p, 0.35)) { distSum += Math.hypot(c.x - p.x, c.y - p.y); pairCnt += 1; }
+            if (isVisible(c, 0.35) && isVisible(p, 0.35)) {
+                distSum += Math.hypot(c.x - p.x, c.y - p.y);
+                pairCnt += 1;
+            }
         });
         if (pairCnt > 0) jointVelocity = Math.min(100, Math.round(((distSum / pairCnt) / dt) * 90));
         const prevHip = midpoint(skeletonState.prevLandmarks[23], skeletonState.prevLandmarks[24]);
         if (hipMid && prevHip) hipDropSpeed = Math.max(0, Math.round(((hipMid.y - prevHip.y) / dt) * 100));
     }
 
-    // 상체 기울기, 무릎 각도, 머리-발목 세로 높이 차이를 함께 고려해 서기/앉기/눕기 판별
     let inferredPose = 'walk', poseLabelKo = '서기·걷기';
     const headY = nose ? nose.y : (shoMid ? shoMid.y : 0.25);
     const hipY = hipMid ? hipMid.y : 0.55;
@@ -639,8 +1037,12 @@ function analyzeFullBodySkeleton(lm, nowMs) {
     lastSkeletonSeenAt = nowMs;
     if (jointVelocity >= 4) resetNoMoveTimer();
 
-    if (state.step === 2 && !state.monitoring) updateStep2TelemetryUI();
-    else if (state.monitoring) updateMonitorSkeletonData();
+    if (state.step === 2 && !state.monitoring) {
+        updateStep2TelemetryUI();
+        accumulatePoseCalibrationSample(nowMs);
+    } else if (state.monitoring) {
+        updateMonitorSkeletonData();
+    }
 }
 
 function updateStep2TelemetryUI() {
@@ -652,19 +1054,38 @@ function updateStep2TelemetryUI() {
     document.getElementById('telJointCount').textContent = '인식 관절 수: ' + s.visibleCount + ' / 33';
 }
 
-function selectRoomZone(zone) { state.selectedRoomZone = zone; saveState(); updateRoomUI(); renderCanvas(); }
+/* =========================================================================
+   1단계: 거실·침실 가구 인식 및 공간 기준 저장
+   ========================================================================= */
+function selectRoomZone(zone) {
+    state.selectedRoomZone = zone;
+    saveState();
+    updateRoomUI();
+    renderCanvas();
+}
 function toggleFurnitureChip(btn) {
     btn.classList.toggle('active');
     const list = Array.from(document.querySelectorAll('.f-chip.active')).map((b) => b.dataset.furniture);
     state.selectedFurniture = list.length ? list : ['침대','쇼파','의자'];
-    saveState(); updateRoomUI();
+    saveState();
+    updateRoomUI();
 }
 function saveCurrentRoomSpace() {
     const zone = state.selectedRoomZone || 'living', zoneKo = zone === 'living' ? '거실' : '침실';
     const flash = document.getElementById('scanFlashOverlay');
-    if (flash) { flash.classList.add('active'); requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove('active'))); }
-    state.roomCaptures[zone] = { saved: true, furniture: state.selectedFurniture.slice() };
-    saveState(); updateRoomUI(); updateObserveButtonsVisibility(); renderCanvas();
+    if (flash) {
+        flash.classList.add('active');
+        requestAnimationFrame(() => requestAnimationFrame(() => flash.classList.remove('active')));
+    }
+    state.roomCaptures[zone] = {
+        saved: true,
+        furniture: state.selectedFurniture.slice(),
+        savedAt: new Date().toLocaleTimeString('ko-KR')
+    };
+    saveState();
+    updateRoomUI();
+    updateObserveButtonsVisibility();
+    renderCanvas();
     addLog('1단계 ' + zoneKo + ' 공간 기준 저장 (가구: ' + state.selectedFurniture.join(', ') + ')', 'ok');
     speakVoice(zoneKo + ' 가구 기준 공간이 저장되었습니다.');
     showToast(zoneKo + ' 공간 기준이 저장되었습니다.');
@@ -677,34 +1098,152 @@ function updateRoomUI() {
     document.getElementById('btnSelectLiving').classList.toggle('done', livSaved);
     document.getElementById('btnSelectBedroom').classList.toggle('done', bedSaved);
     const stLiv = document.getElementById('livingCaptureStatus'), stBed = document.getElementById('bedroomCaptureStatus');
-    stLiv.textContent = livSaved ? '저장됨' : '미저장'; stLiv.classList.toggle('done', livSaved);
-    stBed.textContent = bedSaved ? '저장됨' : '미저장'; stBed.classList.toggle('done', bedSaved);
+    stLiv.textContent = livSaved ? '저장됨' : '미저장';
+    stLiv.classList.toggle('done', livSaved);
+    stBed.textContent = bedSaved ? '저장됨' : '미저장';
+    stBed.classList.toggle('done', bedSaved);
     document.getElementById('btnCaptureZone').textContent = (isLiv ? '거실' : '침실') + ' 가구(' + state.selectedFurniture.join('/') + ') 인식 및 공간 저장';
     document.getElementById('camSourceBadge').textContent = (isLiv ? '거실' : '침실') + ' · 가구: ' + state.selectedFurniture.join(', ');
     document.getElementById('roomScanSummary').textContent = '거실(' + (livSaved ? '저장됨' : '미저장') + ') · 침실(' + (bedSaved ? '저장됨' : '미저장') + ') / 대상 가구: ' + state.selectedFurniture.join(', ');
 }
 
-function selectPoseRoom(room) { state.poseEditRoom = room; saveState(); updatePoseUI(); }
-function selectPoseType(pose) { state.selectedPose = pose; saveState(); updatePoseUI(); }
-function savePoseSkeletonBaseline() {
-    if (!cameraStream || !skeletonState.detected) {
-        showToast('전신 관절이 먼저 인식되어야 자세 기준값을 저장할 수 있습니다.');
-        addLog('관절 저장 보류: 전신 관절 미인식', 'warn');
+/* =========================================================================
+   2단계: 걷기·앉은 자세·눕기 15초 움직임 감지 평균값 저장
+   ========================================================================= */
+function resetPoseCalibrationSession(msg) {
+    poseCalibSession = {
+        active: false,
+        pose: state.selectedPose || 'walk',
+        room: state.poseEditRoom || 'living',
+        elapsedSec: 0,
+        lastTickMs: 0,
+        samples: 0,
+        sumVelocity: 0,
+        sumSpineAngle: 0,
+        sumKneeAngle: 0,
+        sumHipY: 0
+    };
+    const btn = document.getElementById('btnSavePose');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = '현재 자세 15초 움직임 감지 평균 저장 시작';
+    }
+    const lbl = document.getElementById('calibProgressLabel');
+    const secEl = document.getElementById('calibProgressSec');
+    const fill = document.getElementById('calibProgressFill');
+    if (lbl) lbl.textContent = msg || '15초 움직임 측정 대기 중';
+    if (secEl) secEl.textContent = '0.0 / 15.0초';
+    if (fill) fill.style.width = '0%';
+}
+
+function selectPoseRoom(room) {
+    if (poseCalibSession.active) resetPoseCalibrationSession('구역 변경으로 측정이 초기화되었습니다.');
+    state.poseEditRoom = room;
+    saveState();
+    updatePoseUI();
+}
+function selectPoseType(pose) {
+    if (poseCalibSession.active) resetPoseCalibrationSession('자세 변경으로 측정이 초기화되었습니다.');
+    state.selectedPose = pose;
+    saveState();
+    updatePoseUI();
+}
+
+function startPose15SecCalibration() {
+    if (poseCalibSession.active) {
+        resetPoseCalibrationSession('15초 움직임 측정을 취소했습니다.');
+        showToast('측정이 취소되었습니다.');
         return;
     }
-    const pose = state.selectedPose || 'walk', room = state.poseEditRoom || 'living', b = state.poseBaselines[pose];
-    const vel = Math.max(1, skeletonState.jointVelocity);
-    b.samples += 1;
-    b.sumVelocity += vel; b.avgVelocity = Math.round((b.sumVelocity / b.samples) * 10) / 10;
-    b.sumSpineAngle += skeletonState.spineAngleDeg; b.avgSpineAngle = Math.round(b.sumSpineAngle / b.samples);
-    b.sumKneeAngle += skeletonState.kneeAngleDeg; b.avgKneeAngle = Math.round(b.sumKneeAngle / b.samples);
-    b.sumHipY += skeletonState.hipHeightNorm; b.avgHipY = Math.round((b.sumHipY / b.samples) * 100) / 100;
-    saveState(); updatePoseUI(); updateObserveButtonsVisibility();
-    const poseKo = { walk: '서기·걷기', sit: '앉은 자세', lie: '눕기' }[pose], roomKo = room === 'living' ? '거실' : '침실';
-    addLog('2단계 [' + roomKo + '·' + poseKo + '] 관절 기준 저장 (척추 ' + b.avgSpineAngle + '°, 무릎 ' + b.avgKneeAngle + '°, 속도 ' + b.avgVelocity + ')', 'ok');
-    speakVoice(roomKo + ' ' + poseKo + ' 관절 기준값이 저장되었습니다.');
-    showToast(poseKo + ' 관절 기준값이 저장되었습니다.');
+    if (mpEngineStatus === 'fallback') {
+        initPoseEngine(true);
+    }
+    if (!cameraStream || !skeletonState.detected) {
+        showToast('카메라를 켜고 사람 전신 관절이 인식된 상태에서 시작해 주세요.');
+        addLog('15초 관절 측정 보류: 전신 관절 미인식', 'warn');
+        return;
+    }
+
+    const pose = state.selectedPose || 'walk';
+    const room = state.poseEditRoom || 'living';
+    const poseKo = { walk: '걷기·서기', sit: '앉은 자세', lie: '눕기' }[pose];
+
+    poseCalibSession = {
+        active: true,
+        pose: pose,
+        room: room,
+        elapsedSec: 0,
+        lastTickMs: Date.now(),
+        samples: 0,
+        sumVelocity: 0,
+        sumSpineAngle: 0,
+        sumKneeAngle: 0,
+        sumHipY: 0
+    };
+
+    const btn = document.getElementById('btnSavePose');
+    if (btn) btn.textContent = '15초 측정 중... (누르면 취소)';
+    document.getElementById('calibProgressLabel').textContent = '[' + poseKo + '] 15초 움직임 감지 평균 측정 중...';
+    speakVoice(poseKo + ' 자세를 15초 동안 유지하거나 자연스럽게 움직여 주세요.');
+    showToast(poseKo + ' 15초 평균 측정을 시작합니다.');
 }
+
+function accumulatePoseCalibrationSample(nowMs) {
+    if (!poseCalibSession.active || !skeletonState.detected) return;
+
+    const dt = Math.min(0.6, Math.max(0.05, (nowMs - poseCalibSession.lastTickMs) / 1000));
+    poseCalibSession.lastTickMs = nowMs;
+    poseCalibSession.elapsedSec += dt;
+    poseCalibSession.samples += 1;
+
+    const vel = Math.max(1, skeletonState.jointVelocity);
+    poseCalibSession.sumVelocity += vel;
+    poseCalibSession.sumSpineAngle += skeletonState.spineAngleDeg;
+    poseCalibSession.sumKneeAngle += skeletonState.kneeAngleDeg;
+    poseCalibSession.sumHipY += skeletonState.hipHeightNorm;
+
+    const clampedSec = Math.min(CALIBRATION_TARGET_SEC, poseCalibSession.elapsedSec);
+    const pct = Math.min(100, Math.round((clampedSec / CALIBRATION_TARGET_SEC) * 100));
+    document.getElementById('calibProgressSec').textContent = clampedSec.toFixed(1) + ' / 15.0초';
+    document.getElementById('calibProgressFill').style.width = pct + '%';
+
+    if (poseCalibSession.elapsedSec >= CALIBRATION_TARGET_SEC && poseCalibSession.samples > 0) {
+        finalizePose15SecCalibration();
+    }
+}
+
+function finalizePose15SecCalibration() {
+    const s = poseCalibSession;
+    const pose = s.pose;
+    const room = s.room;
+    const n = Math.max(1, s.samples);
+    const b = state.poseBaselines[pose];
+
+    const prevTotal = b.samples || 0;
+    const newTotal = prevTotal + n;
+    b.samples = newTotal;
+    b.durationSec = Math.round(((b.durationSec || 0) + s.elapsedSec) * 10) / 10;
+    b.sumVelocity = (b.sumVelocity || 0) + s.sumVelocity;
+    b.avgVelocity = Math.round((b.sumVelocity / newTotal) * 10) / 10;
+    b.sumSpineAngle = (b.sumSpineAngle || 0) + s.sumSpineAngle;
+    b.avgSpineAngle = Math.round(b.sumSpineAngle / newTotal);
+    b.sumKneeAngle = (b.sumKneeAngle || 0) + s.sumKneeAngle;
+    b.avgKneeAngle = Math.round(b.sumKneeAngle / newTotal);
+    b.sumHipY = (b.sumHipY || 0) + s.sumHipY;
+    b.avgHipY = Math.round((b.sumHipY / newTotal) * 100) / 100;
+
+    saveState();
+    resetPoseCalibrationSession('15초 평균 초기값 저장 완료 (' + n + '프레임 평균)');
+    updatePoseUI();
+    updateObserveButtonsVisibility();
+
+    const poseKo = { walk: '걷기·서기', sit: '앉은 자세', lie: '눕기' }[pose];
+    const roomKo = room === 'living' ? '거실' : '침실';
+    addLog('2단계 [' + roomKo + '·' + poseKo + '] 15초 평균 초기값 저장 (척추 ' + b.avgSpineAngle + '°, 무릎 ' + b.avgKneeAngle + '°, 평균속도 ' + b.avgVelocity + ')', 'ok');
+    speakVoice(roomKo + ' ' + poseKo + ' 15초 평균 초기값이 저장되었습니다.');
+    showToast(poseKo + ' 15초 평균 초기값이 저장되었습니다.');
+}
+
 function updatePoseUI() {
     const isLiv = (state.poseEditRoom || 'living') === 'living';
     document.getElementById('poseRoomLivingBtn').classList.toggle('active', isLiv);
@@ -718,11 +1257,27 @@ function updatePoseUI() {
         if (btn) btn.classList.toggle('active', k === state.selectedPose);
         if (st) {
             const b = state.poseBaselines[k];
-            st.innerHTML = b.samples > 0 ? '척추' + b.avgSpineAngle + '°·무릎' + b.avgKneeAngle + '°<br>속도 ' + b.avgVelocity : '미저장';
+            st.innerHTML = b.samples > 0
+                ? '15초평균 · 척추' + b.avgSpineAngle + '°<br>무릎' + b.avgKneeAngle + '° · 속도' + b.avgVelocity
+                : '미저장';
             st.classList.toggle('done', b.samples > 0);
         }
     });
     updateStep2TelemetryUI();
+}
+
+/* =========================================================================
+   실시간 관찰 데이터 누적 및 낙상·50% 급변·야간 배회 감지
+   ========================================================================= */
+function isNightSleepHours(nowDate) {
+    const [sh, sm] = (state.sleepStart || '22:00').split(':').map(Number);
+    const sleepStartMin = (sh || 22) * 60 + (sm || 0);
+    const curMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+    // 취침 시각 이후 ~ 다음날 아침 06:00 사이를 야간 취침 시간대로 판별
+    if (sleepStartMin >= 18 * 60) {
+        return curMin >= sleepStartMin || curMin < 6 * 60;
+    }
+    return curMin >= sleepStartMin && curMin < sleepStartMin + 480;
 }
 
 function updateMonitorSkeletonData() {
@@ -731,103 +1286,256 @@ function updateMonitorSkeletonData() {
     document.getElementById('monitorPoseBadge').textContent = '전신 관절(' + s.visibleCount + '점) · ' + s.poseLabelKo;
     document.getElementById('coordReadout').textContent = '척추 ' + s.spineAngleDeg + '° · 무릎 ' + s.kneeAngleDeg + '° · 속도 ' + s.jointVelocity;
 
-    // 급격한 낙상 감지: 골반이 빠르게 아래로 떨어지면서 척추 기울기가 60도 이상일 때
+    // 급격한 낙상 감지
     if (s.hipDropSpeed >= 55 && s.spineAngleDeg >= 60 && state.simMode === 'normal') {
         startVoiceThreeQuestions('급격한 낙상 감지 (골반 급강하 + 척추 기울기 ' + s.spineAngleDeg + '°)');
         return;
     }
 
     const now = new Date(), rec = getTodayRecord(), hourKey = String(now.getHours()).padStart(2, '0') + '시';
-    if (!rec.hourlyAvg[hourKey]) rec.hourlyAvg[hourKey] = { count: 0, sumVelocity: 0, avgVelocity: 0, walkSec: 0, sitSec: 0, lieSec: 0 };
+    if (!rec.hourlyAvg[hourKey]) {
+        rec.hourlyAvg[hourKey] = { count: 0, sumVelocity: 0, avgVelocity: 0, walkSec: 0, sitSec: 0, lieSec: 0 };
+    }
     const h = rec.hourlyAvg[hourKey];
-    h.count += 1; h.sumVelocity += s.jointVelocity; h.avgVelocity = Math.round((h.sumVelocity / h.count) * 10) / 10;
-    if (s.inferredPose === 'walk') { h.walkSec += 1; if (s.jointVelocity >= 6) rec.phoneSteps += 2; }
-    else if (s.inferredPose === 'sit') h.sitSec += 1;
-    else h.lieSec += 1;
+    h.count += 1;
+    h.sumVelocity += s.jointVelocity;
+    h.avgVelocity = Math.round((h.sumVelocity / h.count) * 10) / 10;
+
+    if (s.inferredPose === 'walk') {
+        h.walkSec += 1;
+        rec.walkSecTotal = (rec.walkSecTotal || 0) + 1;
+        if (s.jointVelocity >= 6) {
+            rec.phoneSteps += 2;
+            rec.activeActivitySeconds = (rec.activeActivitySeconds || 0) + 1;
+        }
+        // 취침 시간대(sleepStart 이후) 연속 실내 배회 감지
+        if (isNightSleepHours(now) && s.jointVelocity >= 7) {
+            nightWanderingWalkSec += 1;
+            if (nightWanderingWalkSec >= 600 && state.simMode === 'normal') {
+                nightWanderingWalkSec = 0;
+                addLog('야간 취침시간대 장시간 실내 배회 감지', 'warn');
+                startVoiceThreeQuestions('야간 취침시간대 실내 배회 감지');
+            }
+        } else {
+            nightWanderingWalkSec = Math.max(0, nightWanderingWalkSec - 1);
+        }
+    } else if (s.inferredPose === 'sit') {
+        h.sitSec += 1;
+        rec.sitSecTotal = (rec.sitSecTotal || 0) + 1;
+        nightWanderingWalkSec = 0;
+        if (s.jointVelocity >= 5) rec.activeActivitySeconds = (rec.activeActivitySeconds || 0) + 1;
+    } else {
+        h.lieSec += 1;
+        rec.lieSecTotal = (rec.lieSecTotal || 0) + 1;
+        nightWanderingWalkSec = 0;
+    }
 
     const baseObj = state.poseBaselines[s.inferredPose];
     const baseVel = baseObj && baseObj.samples > 0 ? Math.max(3, baseObj.avgVelocity) : 10;
     const diffPct = Math.round(((s.jointVelocity - baseVel) / baseVel) * 100);
-    saveState(); updateMonitorMetrics(h.avgVelocity, diffPct, s.poseLabelKo); populateDateSelector(rec.date);
+    saveState();
+    updateMonitorMetrics(h.avgVelocity, diffPct, s.poseLabelKo);
+    updateLifeReactionUI();
+    populateDateSelector(rec.date);
 
     if (baseObj && baseObj.samples > 0 && Math.abs(diffPct) >= 50 && s.jointVelocity >= 25 && state.simMode === 'normal') {
-        startVoiceThreeQuestions(s.poseLabelKo + ' 기준 대비 ' + (diffPct >= 0 ? '+' : '') + diffPct + '% 급변 감지');
+        startVoiceThreeQuestions(s.poseLabelKo + ' 15초 초기값 대비 ' + (diffPct >= 0 ? '+' : '') + diffPct + '% 급변 감지');
     }
 }
+
 function updateMonitorMetrics(hourlyAvgVel, diffPct, poseKo) {
     document.getElementById('liveCompareStrip').classList.toggle('warn', Math.abs(diffPct) >= 50);
     document.getElementById('liveMatchRate').textContent = (poseKo || '관절') + ' · 변화 ' + (diffPct >= 0 ? '+' : '') + diffPct + '%';
 }
 
+/* =========================================================================
+   [보완 기능 ①] 집 기준 위치추적 · 반경 100m 이탈 & 야간 외출 배회 감지
+   ========================================================================= */
 function distanceMeters(lat1, lon1, lat2, lon2) {
     const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
     return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
+
 function saveHomeBaseLocation() {
-    if (!navigator.geolocation) { showToast('이 기기에서 위치추적을 지원하지 않습니다.'); return; }
+    if (!navigator.geolocation) {
+        showToast('이 기기에서 위치추적을 지원하지 않습니다.');
+        return;
+    }
     navigator.geolocation.getCurrentPosition(
         (pos) => {
             state.homeLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, savedAt: new Date().toLocaleTimeString('ko-KR') };
-            saveState(); updateHomeLocationUI(); recordCurrentLocationToRoute('집 기준 위치 설정');
+            saveState();
+            updateHomeLocationUI();
+            recordCurrentLocationToRoute('집 기준 위치 설정');
             showToast('현재 위치가 집 기준으로 저장되었습니다.');
         },
         () => {
             state.homeLocation = { lat: 37.6584, lng: 126.8320, savedAt: new Date().toLocaleTimeString('ko-KR') };
-            saveState(); updateHomeLocationUI(); recordCurrentLocationToRoute('집 기준 위치 저장');
+            saveState();
+            updateHomeLocationUI();
+            recordCurrentLocationToRoute('집 기준 위치 저장');
             showToast('집 기준 위치가 저장되었습니다.');
         }
     );
 }
+
+function checkHomeGeofenceAndNightWandering(distMeters, label) {
+    if (!state.homeLocation) return;
+    const now = new Date();
+    const nowMs = now.getTime();
+    const rec = getTodayRecord();
+    const isNight = isNightSleepHours(now);
+
+    if (distMeters >= HOME_GEOFENCE_RADIUS_M) {
+        rec.geofenceAlertCount = (rec.geofenceAlertCount || 0) + 1;
+        saveState();
+        const reason = isNight
+            ? '야간 취침시간대 집 반경(' + distMeters + 'm) 이탈 외출 감지'
+            : '집 기준 안전반경(' + HOME_GEOFENCE_RADIUS_M + 'm) 초과 이탈 (' + distMeters + 'm)';
+        addLog('[위치 경고] ' + reason, 'err');
+
+        if (nowMs - lastGeofenceAlertAt > 120000 && state.simMode === 'normal') {
+            lastGeofenceAlertAt = nowMs;
+            startVoiceThreeQuestions(reason);
+        }
+    } else if (isNight && distMeters >= 30) {
+        addLog('[야간 주의] 취침시간대 집 외부 이동 감지 (' + distMeters + 'm · ' + label + ')', 'warn');
+    }
+}
+
 function recordCurrentLocationToRoute(customLabel) {
     const rec = getTodayRecord(), nowTime = new Date().toTimeString().slice(0, 8);
+    registerLifeReaction(customLabel || '위치 이동 기록', 10);
     const applyPoint = (lat, lng) => {
         const dist = state.homeLocation ? distanceMeters(state.homeLocation.lat, state.homeLocation.lng, lat, lng) : 0;
-        const label = customLabel || (dist <= 30 ? '집 내부/근처' : '집에서 ' + dist + 'm 이동');
+        const isOut = state.homeLocation && dist >= HOME_GEOFENCE_RADIUS_M;
+        const label = customLabel || (dist <= 30 ? '집 내부/근처' : (isOut ? '안전반경 이탈(' + dist + 'm)' : '집에서 ' + dist + 'm 이동'));
         rec.routes.push({ time: nowTime, lat: lat.toFixed(5), lng: lng.toFixed(5), distFromHomeM: dist, label });
-        saveState(); updateHomeLocationUI(); populateDateSelector(rec.date);
-        addLog('이동 경로 저장: ' + nowTime + ' · ' + label, 'ok');
+        saveState();
+        updateHomeLocationUI();
+        populateDateSelector(rec.date);
+        addLog('이동 경로 저장: ' + nowTime + ' · ' + label, isOut ? 'err' : 'ok');
+        checkHomeGeofenceAndNightWandering(dist, label);
     };
-    if (!navigator.geolocation) { applyPoint(state.homeLocation ? state.homeLocation.lat + 0.00015 : 37.6585, state.homeLocation ? state.homeLocation.lng + 0.00015 : 126.8321); return; }
+    if (!navigator.geolocation) {
+        applyPoint(state.homeLocation ? state.homeLocation.lat + 0.00015 : 37.6585, state.homeLocation ? state.homeLocation.lng + 0.00015 : 126.8321);
+        return;
+    }
     navigator.geolocation.getCurrentPosition(
         (pos) => applyPoint(pos.coords.latitude, pos.coords.longitude),
         () => applyPoint(state.homeLocation ? state.homeLocation.lat + 0.0001 : 37.6585, state.homeLocation ? state.homeLocation.lng + 0.0001 : 126.8321)
     );
 }
+
 function updateHomeLocationUI() {
     const rec = getTodayRecord(), homeText = document.getElementById('homeBaseInfo');
-    if (homeText) homeText.textContent = state.homeLocation ? '집 기준 위치: ' + state.homeLocation.lat.toFixed(4) + ', ' + state.homeLocation.lng.toFixed(4) + ' (' + state.homeLocation.savedAt + ')' : '집 기준 위치: 미등록';
+    if (homeText) {
+        homeText.textContent = state.homeLocation
+            ? '집 기준 위치: ' + state.homeLocation.lat.toFixed(4) + ', ' + state.homeLocation.lng.toFixed(4) + ' (' + state.homeLocation.savedAt + ')'
+            : '집 기준 위치: 미등록';
+    }
     const statusEl = document.getElementById('locationStatusReadout');
     if (statusEl) {
         const lastPt = rec.routes[rec.routes.length - 1];
         const distTxt = lastPt ? lastPt.distFromHomeM + 'm (' + lastPt.label + ')' : (state.homeLocation ? '0m (집 기준)' : '집 기준 미설정');
-        statusEl.textContent = '집 기준: ' + distTxt + ' · 하루 경로 ' + rec.routes.length + '지점';
+        statusEl.textContent = '집 기준: ' + distTxt + ' · 경로 ' + rec.routes.length + '지점 · ' + (rec.phoneSteps || 0).toLocaleString() + '보';
     }
 }
 
+/* =========================================================================
+   1초 주기 통합 워처: 무움직임 감지 + 비거치 폰 사용시간 누적 + 스케줄·리포트 자동 체크
+   ========================================================================= */
 function startNoMoveWatcher() {
-    clearInterval(noMoveInterval); noMoveSeconds = 0;
+    clearInterval(noMoveInterval);
+    noMoveSeconds = 0;
     noMoveInterval = setInterval(() => {
         if (!state.monitoring) return;
+
+        const nowMs = Date.now();
+        const rec = getTodayRecord();
+
+        if (document.visibilityState === 'visible' && (nowMs - lastPhoneInteractionAt <= 30000)) {
+            rec.phoneUsageSeconds = (rec.phoneUsageSeconds || 0) + 1;
+            if (rec.phoneUsageSeconds % 10 === 0) {
+                saveState();
+                updateLifeReactionUI();
+            }
+        }
+
+        checkDailySchedulesAndReport();
+
         if (!document.getElementById('fallAlertModal').classList.contains('hidden')) return;
         if (!document.getElementById('emergencySentModal').classList.contains('hidden')) return;
+
         noMoveSeconds += 1;
         const el = document.getElementById('inactivityReadout');
         if (el) el.textContent = '무움직임 경과: ' + noMoveSeconds + '초';
-        if (noMoveSeconds >= 60) { noMoveSeconds = 0; startVoiceThreeQuestions('60초 무움직임 감지'); }
+        if (noMoveSeconds >= 60) {
+            noMoveSeconds = 0;
+            startVoiceThreeQuestions('60초 무움직임 감지 (카메라·비거치 폰 반응 없음)');
+        }
     }, 1000);
 }
-function resetNoMoveTimer() { noMoveSeconds = 0; const el = document.getElementById('inactivityReadout'); if (el) el.textContent = '무움직임 경과: 0초'; }
+
+function resetNoMoveTimer() {
+    noMoveSeconds = 0;
+    const el = document.getElementById('inactivityReadout');
+    if (el) el.textContent = '무움직임 경과: 0초';
+}
+
+function checkDailySchedulesAndReport() {
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const rec = getTodayRecord();
+
+    if (hhmm === state.medTime && scheduleNotifiedToday.med !== todayKey) {
+        scheduleNotifiedToday.med = todayKey;
+        addLog('복약 시간 알림 (' + state.medTime + ')', 'ok');
+        speakVoice('어르신, 약 드실 시간입니다. 물과 함께 약을 챙겨 드세요.');
+        showToast('복약 시간(' + state.medTime + ') 음성 안내를 실행했습니다.');
+    }
+    if (hhmm === state.outdoorTime && scheduleNotifiedToday.outdoor !== todayKey) {
+        scheduleNotifiedToday.outdoor = todayKey;
+        addLog('야외활동 시간 안내 (' + state.outdoorTime + ')', 'ok');
+        speakVoice('어르신, 야외 산책 시간입니다. 외출하실 때는 휴대폰을 꼭 챙겨 주세요.');
+    }
+    if (hhmm === state.sleepStart && scheduleNotifiedToday.sleep !== todayKey) {
+        scheduleNotifiedToday.sleep = todayKey;
+        addLog('취침 시간 안내 (' + state.sleepStart + ')', 'ok');
+        speakVoice('어르신, 주무실 시간입니다. 편안히 주무세요.');
+    }
+    if (hhmm === state.dailyReportTime && !rec.dailyReportAutoSent) {
+        rec.dailyReportAutoSent = true;
+        saveState();
+        addLog('예약 시각(' + state.dailyReportTime + ') 하루 리포트 자동 준비 완료', 'ok');
+        showToast('하루 리포트 전송 시각(' + state.dailyReportTime + ')이 되어 리포트를 준비했습니다.');
+    }
+}
+
+/* =========================================================================
+   낙상·무움직임·50% 급변·반경이탈 시 음성 3회 질문 & 응답 확인 & 긴급 문자
+   ========================================================================= */
 function startVoiceThreeQuestions(reason) {
-    state.simMode = 'alert'; getTodayRecord().alertCount += 1; saveState();
+    state.simMode = 'alert';
+    resetNoMoveTimer();
+    getTodayRecord().alertCount += 1;
+    saveState();
     document.getElementById('headerStatusDot').classList.add('danger');
     document.getElementById('fallAlertModal').classList.remove('hidden');
-    alertQuestionIndex = 0; runNextVoiceQuestion(reason);
+    alertQuestionIndex = 0;
+    runNextVoiceQuestion(reason);
 }
+
 function runNextVoiceQuestion(reason) {
-    stopSpeechRecognition(); alertQuestionIndex += 1;
-    if (alertQuestionIndex > 3) { sendEmergencySmsNow(reason + ' · 음성 3회 질문 후 긴급 문자 발송'); return; }
+    stopSpeechRecognition();
+    alertQuestionIndex += 1;
+    if (alertQuestionIndex > 3) {
+        sendEmergencySmsNow(reason + ' · 음성 3회 질문 후 긴급 문자 발송');
+        return;
+    }
     const qs = [
         '어르신, 괜찮으세요? 어디 불편하신 곳 있나요? 괜찮으면 괜찮다고 말씀해 주세요.',
         '어르신, 두 번째 확인입니다. 괜찮으시면 네 또는 괜찮아라고 대답해 주세요.',
@@ -844,19 +1552,29 @@ function runNextVoiceQuestion(reason) {
             startSpeechRecognition(reason);
         }
     });
-    alertCountdown = 20; document.getElementById('fallCountdownSec').textContent = String(alertCountdown);
+    alertCountdown = 20;
+    document.getElementById('fallCountdownSec').textContent = String(alertCountdown);
     clearInterval(alertTimer);
     alertTimer = setInterval(() => {
-        alertCountdown -= 1; document.getElementById('fallCountdownSec').textContent = String(Math.max(0, alertCountdown));
-        if (alertCountdown <= 0) { clearInterval(alertTimer); runNextVoiceQuestion(reason); }
+        alertCountdown -= 1;
+        document.getElementById('fallCountdownSec').textContent = String(Math.max(0, alertCountdown));
+        if (alertCountdown <= 0) {
+            clearInterval(alertTimer);
+            runNextVoiceQuestion(reason);
+        }
     }, 1000);
 }
+
 function startSpeechRecognition(reason) {
-    stopSpeechRecognition(); if (isSpeaking) return;
+    stopSpeechRecognition();
+    if (isSpeaking) return;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return;
     try {
-        speechRecognizer = new SR(); speechRecognizer.lang = 'ko-KR'; speechRecognizer.continuous = true; speechRecognizer.interimResults = true;
+        speechRecognizer = new SR();
+        speechRecognizer.lang = 'ko-KR';
+        speechRecognizer.continuous = true;
+        speechRecognizer.interimResults = true;
         speechRecognizer.onresult = (ev) => {
             if (isSpeaking) return;
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -864,113 +1582,233 @@ function startSpeechRecognition(reason) {
                 if (!txt) continue;
                 document.getElementById('voiceListenBox').textContent = '음성 인식됨: "' + txt + '"';
                 const clean = txt.replace(/\s+/g, '');
-                if (['아퍼','아파','아프','아니','도와','살려','119','힘들'].some((w) => clean.includes(w))) sendEmergencySmsNow(reason + ' · 음성 대답("' + txt + '")');
-                else if (['괜찮','네','예','응','어','이상없'].some((w) => clean.includes(w))) confirmSafeByVoice(txt);
+                if (['아퍼','아파','아프','아니','도와','살려','119','힘들'].some((w) => clean.includes(w))) {
+                    sendEmergencySmsNow(reason + ' · 음성 대답("' + txt + '")');
+                } else if (['괜찮','네','예','응','어','이상없'].some((w) => clean.includes(w))) {
+                    confirmSafeByVoice(txt);
+                }
+            }
+        };
+        speechRecognizer.onend = () => {
+            if (!document.getElementById('fallAlertModal').classList.contains('hidden') && !isSpeaking) {
+                setTimeout(() => startSpeechRecognition(reason), 250);
             }
         };
         speechRecognizer.start();
     } catch (_) {}
 }
-function stopSpeechRecognition() { if (speechRecognizer) { try { speechRecognizer.stop(); } catch (_) {} speechRecognizer = null; } }
+
+function stopSpeechRecognition() {
+    if (speechRecognizer) {
+        try {
+            speechRecognizer.onend = null;
+            speechRecognizer.stop();
+        } catch (_) {}
+        speechRecognizer = null;
+    }
+}
+
 function confirmSafeByVoice(spoken) {
-    clearInterval(alertTimer); stopSpeechRecognition(); state.simMode = 'normal'; resetNoMoveTimer();
+    clearInterval(alertTimer);
+    stopSpeechRecognition();
+    state.simMode = 'normal';
+    registerLifeReaction('음성 정상 응답("' + spoken + '")', 5);
     document.getElementById('fallAlertModal').classList.add('hidden');
     document.getElementById('headerStatusDot').classList.remove('danger');
     addLog('음성 대답 확인("' + spoken + '") -> 정상 해제', 'ok');
     speakVoice('괜찮으시다니 다행입니다. 계속 안전하게 살펴보겠습니다.');
     showToast('음성으로 괜찮음 대답이 확인되었습니다.');
 }
+
 function sendEmergencySmsNow(reason) {
-    clearInterval(alertTimer); stopSpeechRecognition();
+    clearInterval(alertTimer);
+    stopSpeechRecognition();
     document.getElementById('fallAlertModal').classList.add('hidden');
     const rec = getTodayRecord(), lastRoute = rec.routes[rec.routes.length - 1];
     const locSummary = lastRoute ? lastRoute.label + ' (' + lastRoute.lat + ', ' + lastRoute.lng + ')' : state.seniorAddress;
-    const smsText = '[AI 시니어 홈케어 긴급 문자]\n상황: ' + reason + '\n위치: ' + locSummary + '\n주소: ' + state.seniorAddress + '\n대상자: ' + state.seniorAge + '세 / ' + state.seniorDisease;
+    const smsText = '[AI 시니어 홈케어 긴급 문자]\n상황: ' + reason +
+        '\n위치: ' + locSummary +
+        '\n주소: ' + state.seniorAddress +
+        '\n오늘 활동: 폰사용 ' + formatSecondsToMinText(rec.phoneUsageSeconds) + ', 생활반응 ' + rec.lifeReactionCount + '회' +
+        '\n대상자: ' + state.seniorAge + '세 / ' + state.seniorDisease;
     const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
     const clean119 = (state.emergency119Phone || '119').replace(/[^0-9+]/g, '');
-    document.getElementById('emergencySentSummary').innerHTML = '<strong>상황:</strong> ' + reason + '<br><strong>위치/주소:</strong> ' + locSummary + ' / ' + state.seniorAddress + '<br><strong>대상자:</strong> ' + state.seniorAge + '세 · ' + state.seniorDisease;
+    document.getElementById('emergencySentSummary').innerHTML =
+        '<strong>상황:</strong> ' + reason +
+        '<br><strong>위치/주소:</strong> ' + locSummary + ' / ' + state.seniorAddress +
+        '<br><strong>오늘 활동 요약:</strong> 폰사용 ' + formatSecondsToMinText(rec.phoneUsageSeconds) + ' · 생활반응 ' + rec.lifeReactionCount + '회' +
+        '<br><strong>대상자:</strong> ' + state.seniorAge + '세 · ' + state.seniorDisease;
     document.getElementById('directSmsGuardianLink').href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(smsText);
     document.getElementById('directCall119Link').href = 'tel:' + clean119;
     document.getElementById('emergencySentModal').classList.remove('hidden');
     addLog('긴급 문자 발송 -> ' + state.guardianPhone + ' (' + reason + ')', 'err');
     speakVoice('위급 상황이 확인되어 보호자에게 긴급 문자를 보냅니다.');
-    if (cleanPhone) { try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(smsText); } catch (_) {} }
-}
-
-function populateDateSelector(preferredKey) {
-    const sel = document.getElementById('dateSelector');
-    if (!sel) return;
-    const keys = Object.keys(state.dailyRecords).sort().reverse(), activeKey = preferredKey || sel.value || keys[0];
-    sel.innerHTML = keys.map((k, idx) => '<option value="' + k + '">' + k + ' (' + state.dailyRecords[k].dayName + ')' + (idx === 0 ? ' · 오늘' : '') + '</option>').join('');
-    if (keys.includes(activeKey)) sel.value = activeKey;
-    renderDailyReport(sel.value);
-}
-function renderDailyReport(dateKey) {
-    const rec = state.dailyRecords[dateKey];
-    if (!rec) return;
-    const hours = Object.keys(rec.hourlyAvg).sort(), hourAvgs = hours.map((h) => rec.hourlyAvg[h].avgVelocity);
-    const dayAvg = hourAvgs.length ? Math.round((hourAvgs.reduce((a, b) => a + b, 0) / hourAvgs.length) * 10) / 10 : 0;
-    const walkBase = state.poseBaselines.walk.samples > 0 ? state.poseBaselines.walk.avgVelocity : 10;
-    const changePct = dayAvg > 0 ? Math.round(((dayAvg - walkBase) / Math.max(1, walkBase)) * 100) : 0;
-    document.getElementById('selectedDateBadge').textContent = dateKey;
-    document.getElementById('repAvgScore').textContent = String(dayAvg);
-    document.getElementById('repChangePct').textContent = (changePct >= 0 ? '+' : '') + changePct + '%';
-    document.getElementById('repPhoneSteps').textContent = (rec.phoneSteps || 0).toLocaleString() + '보';
-    document.getElementById('hourlyBreakdownText').textContent = hours.length
-        ? hours.map((h) => { const item = rec.hourlyAvg[h]; return h + ': 평균속도 ' + item.avgVelocity + ' (서기' + item.walkSec + '/앉기' + item.sitSec + '/눕기' + item.lieSec + ')'; }).join(' · ')
-        : '시간 단위 관절 저장 기록이 아직 없습니다.';
-    document.getElementById('dailyRouteList').innerHTML = rec.routes.length
-        ? rec.routes.map((pt) => '<div>[' + pt.time + '] ' + pt.label + ' (' + pt.distFromHomeM + 'm)</div>').join('')
-        : '<div>오늘 저장된 이동 경로가 없습니다.</div>';
-    document.getElementById('dailyReportScheduleText').textContent = '매일 ' + state.dailyReportTime + ' 기준';
-    document.getElementById('dailyTargetInfo').textContent = '전송 번호: ' + state.guardianPhone + ' / 집 기준: ' + (state.homeLocation ? '등록됨' : '미등록');
-}
-function sendDailyReportData() {
-    const rec = getTodayRecord(), hours = Object.keys(rec.hourlyAvg).sort();
-    const avgTxt = hours.length ? hours.map((h) => h + ' 평균속도 ' + rec.hourlyAvg[h].avgVelocity).join(', ') : '기록 없음';
-    const routeTxt = rec.routes.length ? rec.routes.map((r) => r.time + ' ' + r.label).join(' -> ') : '경로 없음';
-    const body = '[하루 시니어 홈케어 관절·이동 리포트 · ' + rec.date + ']\n걸음: ' + rec.phoneSteps + '보\n시간단위 관절 평균: ' + avgTxt + '\n하루 이동경로: ' + routeTxt;
-    const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
-    addLog('하루 단위 리포트 데이터 전송 -> ' + state.guardianPhone, 'ok');
-    showToast('하루 단위 리포트 데이터를 전송합니다.');
-    if (cleanPhone) { try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(body); } catch (_) {} }
-}
-
-function initPoseEngine() {
-    if (mpPose || typeof window.Pose === 'undefined') return;
-    try {
-        mpPose = new window.Pose({ locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + file });
-        mpPose.setOptions({
-            modelComplexity: 1,
-            smoothLandmarks: true,
-            enableSegmentation: false,
-            minDetectionConfidence: 0.45,
-            minTrackingConfidence: 0.45
-        });
-        mpPose.onResults((res) => {
-            mpPoseBusy = false;
-            if (res && res.poseLandmarks && res.poseLandmarks.length >= 29) {
-                analyzeFullBodySkeleton(res.poseLandmarks, Date.now());
-            } else {
-                skeletonState.detected = false;
-                skeletonState.landmarks = null;
-            }
-        });
-        mpPoseReady = true;
-    } catch (_) {
-        mpPoseReady = false;
+    if (cleanPhone) {
+        try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(smsText); } catch (_) {}
     }
 }
 
+/* =========================================================================
+   [보완 기능 ③] 하루 단위 리포트 전송 · 복사 · TXT/JSON 파일 내보내기
+   ========================================================================= */
+function populateDateSelector(preferredKey) {
+    const sel = document.getElementById('dateSelector');
+    if (!sel) return;
+    const keys = Object.keys(state.dailyRecords).sort().reverse();
+    const activeKey = preferredKey || sel.value || keys[0];
+    sel.innerHTML = keys.map((k, idx) => {
+        const r = state.dailyRecords[k];
+        const useTxt = formatSecondsToMinText(r.phoneUsageSeconds || 0);
+        return '<option value="' + k + '">' + k + ' (' + r.dayName + ')' + (idx === 0 ? ' · 오늘' : '') + ' · 폰 ' + useTxt + '</option>';
+    }).join('');
+    if (keys.includes(activeKey)) sel.value = activeKey;
+    renderDailyReport(sel.value);
+}
+
+function buildDailyReportSummaryText(dateKey) {
+    const rec = state.dailyRecords[dateKey] || getTodayRecord();
+    const hours = Object.keys(rec.hourlyAvg || {}).sort();
+    const avgTxt = hours.length
+        ? hours.map((h) => h + ' 평균속도 ' + rec.hourlyAvg[h].avgVelocity).join(', ')
+        : '관절 시간대 기록 없음';
+    const routeTxt = rec.routes && rec.routes.length
+        ? rec.routes.map((r) => r.time + ' ' + r.label + '(' + r.distFromHomeM + 'm)').join(' -> ')
+        : '이동 경로 기록 없음';
+
+    const phoneUseTxt = formatSecondsToMinText(rec.phoneUsageSeconds || 0);
+    const totalActiveSec = (rec.activeActivitySeconds || 0) + (rec.walkSecTotal || 0);
+    const activeTimeTxt = formatSecondsToMinText(totalActiveSec);
+    const walkMinTxt = formatSecondsToMinText(rec.walkSecTotal || 0);
+    const sitMinTxt = formatSecondsToMinText(rec.sitSecTotal || 0);
+    const lieMinTxt = formatSecondsToMinText(rec.lieSecTotal || 0);
+
+    return '[하루 시니어 홈케어 활동·폰사용·관절 리포트 · ' + rec.date + ' (' + rec.dayName + ')]\n' +
+        '- 하루 핸드폰 사용시간: ' + phoneUseTxt + '\n' +
+        '- 하루 총 활동·반응시간: ' + activeTimeTxt + ' (걷기·서기 ' + walkMinTxt + ' / 앉기 ' + sitMinTxt + ' / 눕기 ' + lieMinTxt + ')\n' +
+        '- 비거치 생활반응: ' + (rec.lifeReactionCount || 0) + '회 (최근: ' + (rec.lastReactionSource || '대기') + ' ' + (rec.lastReactionTime || '-') + ')\n' +
+        '- 하루 걸음 수: ' + (rec.phoneSteps || 0).toLocaleString() + '보\n' +
+        '- 집 안전반경(100m) 이탈 알림: ' + (rec.geofenceAlertCount || 0) + '회\n' +
+        '- 시간단위 관절 평균: ' + avgTxt + '\n' +
+        '- 집 기준 하루 이동경로: ' + routeTxt;
+}
+
+function renderDailyReport(dateKey) {
+    const rec = state.dailyRecords[dateKey];
+    if (!rec) return;
+    const hours = Object.keys(rec.hourlyAvg || {}).sort();
+    const hourAvgs = hours.map((h) => rec.hourlyAvg[h].avgVelocity);
+    const dayAvg = hourAvgs.length ? Math.round((hourAvgs.reduce((a, b) => a + b, 0) / hourAvgs.length) * 10) / 10 : 0;
+    const walkBase = state.poseBaselines.walk.samples > 0 ? state.poseBaselines.walk.avgVelocity : 10;
+    const changePct = dayAvg > 0 ? Math.round(((dayAvg - walkBase) / Math.max(1, walkBase)) * 100) : 0;
+
+    const totalActiveSec = (rec.activeActivitySeconds || 0) + (rec.walkSecTotal || 0);
+    document.getElementById('selectedDateBadge').textContent = dateKey;
+    document.getElementById('repPhoneUseMin').textContent = formatSecondsToMinText(rec.phoneUsageSeconds || 0);
+    document.getElementById('repActiveTimeMin').textContent = formatSecondsToMinText(totalActiveSec);
+    document.getElementById('repPhoneSteps').textContent = (rec.phoneSteps || 0).toLocaleString() + '보';
+    document.getElementById('repAvgScore').textContent = String(dayAvg);
+    document.getElementById('repChangePct').textContent = (changePct >= 0 ? '+' : '') + changePct + '%';
+    document.getElementById('repLifeSignalCnt').textContent = (rec.lifeReactionCount || 0) + '회';
+
+    document.getElementById('poseDurationSummary').textContent =
+        '자세·활동 누적: 걷기·서기 ' + formatSecondsToMinText(rec.walkSecTotal || 0) +
+        ' · 앉기 ' + formatSecondsToMinText(rec.sitSecTotal || 0) +
+        ' · 눕기 ' + formatSecondsToMinText(rec.lieSecTotal || 0) +
+        ' · 반경이탈 ' + (rec.geofenceAlertCount || 0) + '회';
+
+    document.getElementById('hourlyBreakdownText').textContent = hours.length
+        ? hours.map((h) => {
+            const item = rec.hourlyAvg[h];
+            return h + ': 평균속도 ' + item.avgVelocity + ' (서기' + item.walkSec + '초/앉기' + item.sitSec + '초/눕기' + item.lieSec + '초)';
+        }).join(' · ')
+        : '시간 단위 관절 저장 기록이 아직 없습니다.';
+
+    document.getElementById('dailyRouteList').innerHTML = rec.routes && rec.routes.length
+        ? rec.routes.map((pt) => '<div>[' + pt.time + '] ' + pt.label + ' (' + pt.distFromHomeM + 'm)</div>').join('')
+        : '<div>오늘 저장된 이동 경로가 없습니다.</div>';
+
+    document.getElementById('dailyReportScheduleText').textContent = '매일 ' + state.dailyReportTime + ' 기준';
+    document.getElementById('dailyTargetInfo').textContent = '전송 번호: ' + state.guardianPhone + ' / 집 기준: ' + (state.homeLocation ? '등록됨' : '미등록');
+}
+
+function sendDailyReportData() {
+    const sel = document.getElementById('dateSelector');
+    const targetDate = (sel && sel.value) ? sel.value : formatDateKey(new Date());
+    const body = buildDailyReportSummaryText(targetDate);
+    const cleanPhone = (state.guardianPhone || '01000000000').replace(/[^0-9+]/g, '');
+    addLog('하루 단위 리포트 전송 (' + targetDate + ' · 폰사용·활동시간 포함) -> ' + state.guardianPhone, 'ok');
+    showToast('하루 핸드폰 사용·활동시간 포함 리포트를 전송합니다.');
+    if (cleanPhone) {
+        try { window.location.href = 'sms:' + cleanPhone + '?body=' + encodeURIComponent(body); } catch (_) {}
+    }
+}
+
+async function copyDailyReportToClipboard() {
+    const sel = document.getElementById('dateSelector');
+    const targetDate = (sel && sel.value) ? sel.value : formatDateKey(new Date());
+    const body = buildDailyReportSummaryText(targetDate);
+    try {
+        await navigator.clipboard.writeText(body);
+        showToast('하루 리포트 요약이 클립보드에 복사되었습니다.');
+    } catch (_) {
+        showToast('리포트 내용을 확인해 주세요.');
+    }
+}
+
+function triggerFileDownload(filename, content, mimeType) {
+    try {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(filename + ' 파일이 저장되었습니다.');
+    } catch (_) {
+        showToast('파일 저장 중 오류가 발생했습니다.');
+    }
+}
+
+function exportDailyReportAsTxt() {
+    const sel = document.getElementById('dateSelector');
+    const targetDate = (sel && sel.value) ? sel.value : formatDateKey(new Date());
+    const text = buildDailyReportSummaryText(targetDate);
+    triggerFileDownload('senior-homecare-report-' + targetDate + '.txt', text, 'text/plain;charset=utf-8');
+}
+
+function exportDailyReportAsJson() {
+    const sel = document.getElementById('dateSelector');
+    const targetDate = (sel && sel.value) ? sel.value : formatDateKey(new Date());
+    const rec = state.dailyRecords[targetDate] || getTodayRecord();
+    const payload = {
+        exportedAt: new Date().toISOString(),
+        seniorProfile: {
+            age: state.seniorAge,
+            address: state.seniorAddress,
+            disease: state.seniorDisease,
+            homeLocation: state.homeLocation
+        },
+        poseBaselines15Sec: state.poseBaselines,
+        dailyRecord: rec
+    };
+    triggerFileDownload('senior-homecare-report-' + targetDate + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+}
+
+/* =========================================================================
+   실시간 카메라 & 캔버스 렌더링 루프
+   ========================================================================= */
 function startDetectionLoop() {
-    initPoseEngine();
+    initPoseEngine(false);
     if (renderLoopId) cancelAnimationFrame(renderLoopId);
 
     function frameLoop(now) {
         if (cameraStream) {
             const vidId = state.monitoring ? 'monitorVideo' : (state.step === 2 ? 'poseVideo' : 'setupVideo');
             const vEl = document.getElementById(vidId);
-            if (vEl && vEl.readyState >= 2 && mpPose && mpPoseReady && !mpPoseBusy && now - lastMpSentAt >= 120) {
+            if (vEl && vEl.readyState >= 2 && mpPose && mpEngineStatus === 'ready' && !mpPoseBusy && now - lastMpSentAt >= 120) {
                 lastMpSentAt = now;
                 mpPoseBusy = true;
                 mpPose.send({ image: vEl }).catch(() => { mpPoseBusy = false; });
@@ -1007,28 +1845,39 @@ function renderCanvas() {
     const canvas = document.getElementById(canvasId), vEl = document.getElementById(vidId);
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(240, Math.round(rect.width || 360)), h = Math.max(150, Math.round(rect.height || 225));
-    canvas.width = w; canvas.height = h;
+    const w = Math.max(240, Math.round(rect.width || 360)), h = Math.max(150, Math.round(rect.height || 215));
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
     if (!cameraStream) {
-        ctx.fillStyle = '#0b1320'; ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('카메라를 켜면 사람 전신 관절과 가구를 인식합니다', w * 0.5, h * 0.5);
+        ctx.fillStyle = '#0b1320';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+            state.monitoring
+                ? '거치대 미설치 시 휴대폰 센서·화면 사용으로 생활반응을 자동 기록합니다'
+                : '카메라를 켜면 사람 전신 관절과 가구를 인식합니다',
+            w * 0.5,
+            h * 0.5
+        );
         return;
     }
 
     if (!state.monitoring && state.step === 1) {
         const zone = state.selectedRoomZone || 'living';
         if (state.roomCaptures[zone].saved) {
-            ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
             ctx.fillText('공간 저장됨 · 가구: ' + state.roomCaptures[zone].furniture.join(', '), w * 0.5, h - 18);
         }
         return;
     }
 
-    // 사각형 박스 없이 실제 인식된 관절 좌표만 그대로 연결
     if (skeletonState.detected && skeletonState.landmarks) {
         const lm = skeletonState.landmarks;
         const links = [
@@ -1039,65 +1888,139 @@ function renderCanvas() {
             [24,26],[26,28],[28,30],[28,32],[30,32],
             [0,1],[1,2],[2,3],[0,4],[4,5],[5,6]
         ];
-        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
         links.forEach(([a, b]) => {
             if (isVisible(lm[a], 0.35) && isVisible(lm[b], 0.35)) {
                 const c1 = mapVideoPointToCanvas(lm[a], vEl, w, h), c2 = mapVideoPointToCanvas(lm[b], vEl, w, h);
-                ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(c1.x, c1.y);
+                ctx.lineTo(c2.x, c2.y);
+                ctx.stroke();
             }
         });
         const shoMid = midpoint(isVisible(lm[11], 0.35) ? lm[11] : null, isVisible(lm[12], 0.35) ? lm[12] : null);
         const hipMid = midpoint(isVisible(lm[23], 0.35) ? lm[23] : null, isVisible(lm[24], 0.35) ? lm[24] : null);
         if (shoMid && hipMid) {
             const cs = mapVideoPointToCanvas(shoMid, vEl, w, h), chPt = mapVideoPointToCanvas(hipMid, vEl, w, h);
-            ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(cs.x, cs.y); ctx.lineTo(chPt.x, chPt.y); ctx.stroke();
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(cs.x, cs.y);
+            ctx.lineTo(chPt.x, chPt.y);
+            ctx.stroke();
         }
         [0,11,12,13,14,15,16,23,24,25,26,27,28,31,32].forEach((idx) => {
             if (isVisible(lm[idx], 0.35)) {
                 const cp = mapVideoPointToCanvas(lm[idx], vEl, w, h);
                 ctx.fillStyle = idx === 0 ? '#fde68a' : '#fff';
-                ctx.beginPath(); ctx.arc(cp.x, cp.y, idx === 0 ? 5 : 4, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.5; ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cp.x, cp.y, idx === 0 ? 5 : 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0f766e';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
             }
         });
     } else {
-        ctx.fillStyle = 'rgba(9,13,22,.55)'; ctx.fillRect(w * 0.5 - 125, h * 0.5 - 15, 250, 30);
-        ctx.fillStyle = '#fde68a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('전신 관절 인식 대기 중 (전신이 보이게 비춰주세요)', w * 0.5, h * 0.5 + 4);
+        ctx.fillStyle = 'rgba(9,13,22,.62)';
+        ctx.fillRect(w * 0.5 - 145, h * 0.5 - 16, 290, 32);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+            mpEngineStatus === 'fallback'
+                ? 'AI 관절엔진 미연결 · 휴대폰 센서·화면 생활반응 감시 중'
+                : '전신 관절 인식 대기 중 (전신이 보이게 비춰주세요)',
+            w * 0.5,
+            h * 0.5 + 4
+        );
     }
 }
 
 function stopCamera() {
-    if (cameraStream) { cameraStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} }); cameraStream = null; }
-    skeletonState.detected = false; skeletonState.landmarks = null; skeletonState.prevLandmarks = null; cameraTarget = null;
+    if (cameraStream) {
+        cameraStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        cameraStream = null;
+    }
+    skeletonState.detected = false;
+    skeletonState.landmarks = null;
+    skeletonState.prevLandmarks = null;
+    cameraTarget = null;
     ['setupVideo','poseVideo','monitorVideo'].forEach((id) => {
         const v = document.getElementById(id);
-        if (v) { try { v.pause(); } catch (_) {} v.srcObject = null; v.classList.add('hidden'); }
+        if (v) {
+            try { v.pause(); } catch (_) {}
+            v.srcObject = null;
+            v.classList.add('hidden');
+        }
     });
-    ['btnSetupCamToggle','btnPoseCamToggle','btnMonitorCamToggle'].forEach((id) => { const b = document.getElementById(id); if (b) b.textContent = '카메라 켜기'; });
+    ['btnSetupCamToggle','btnPoseCamToggle','btnMonitorCamToggle'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.textContent = '카메라 켜기';
+    });
     renderCanvas();
 }
+
 async function toggleRealCamera(target, silent) {
     if (cameraBusy) return;
     cameraBusy = true;
     try {
-        if (cameraStream && cameraTarget === target && !silent) { stopCamera(); return; }
-        stopCamera(); await new Promise((r) => setTimeout(r, 80));
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (!silent) showToast('카메라 권한이 허용된 환경에서 실행해 주세요.'); return; }
+        if (cameraStream && cameraTarget === target && !silent) {
+            stopCamera();
+            return;
+        }
+        stopCamera();
+        await new Promise((r) => setTimeout(r, 80));
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (!silent) showToast('카메라 권한이 허용된 환경에서 실행해 주세요.');
+            return;
+        }
         let stream = null;
-        for (const opt of [{ video: { facingMode: { ideal: 'environment' } }, audio: false }, { video: { facingMode: { ideal: 'user' } }, audio: false }, { video: true, audio: false }]) {
+        for (const opt of [
+            { video: { facingMode: { ideal: 'environment' } }, audio: false },
+            { video: { facingMode: { ideal: 'user' } }, audio: false },
+            { video: true, audio: false }
+        ]) {
             try { stream = await navigator.mediaDevices.getUserMedia(opt); if (stream) break; } catch (_) {}
         }
-        if (!stream) { if (!silent) showToast('카메라 권한을 허용해 주세요.'); return; }
-        cameraStream = stream; cameraTarget = target;
+        if (!stream) {
+            if (!silent) showToast('카메라 권한을 허용해 주세요.');
+            return;
+        }
+        cameraStream = stream;
+        cameraTarget = target;
         const vId = target === 'monitor' ? 'monitorVideo' : (target === 'pose' ? 'poseVideo' : 'setupVideo');
         const bId = target === 'monitor' ? 'btnMonitorCamToggle' : (target === 'pose' ? 'btnPoseCamToggle' : 'btnSetupCamToggle');
         const vEl = document.getElementById(vId), bEl = document.getElementById(bId);
-        if (vEl) { vEl.srcObject = stream; vEl.classList.remove('hidden'); vEl.classList.toggle('night-boost', !!state.nightBoost); try { await vEl.play(); } catch (_) {} }
+        if (vEl) {
+            vEl.srcObject = stream;
+            vEl.classList.remove('hidden');
+            vEl.classList.toggle('night-boost', !!state.nightBoost);
+            try { await vEl.play(); } catch (_) {}
+        }
         if (bEl) bEl.textContent = '카메라 끄기';
-        startDetectionLoop(); renderCanvas();
-    } finally { cameraBusy = false; }
+        startDetectionLoop();
+        renderCanvas();
+    } finally {
+        cameraBusy = false;
+    }
+}
+
+/* =========================================================================
+   3단계 입력 즉시 동기화 & 화면 전환
+   ========================================================================= */
+function populateStep3InputsFromState() {
+    document.getElementById('sleepStart').value = state.sleepStart;
+    document.getElementById('medTime').value = state.medTime;
+    document.getElementById('outdoorTime').value = state.outdoorTime;
+    document.getElementById('dailyReportTime').value = state.dailyReportTime;
+    document.getElementById('guardianPhone').value = state.guardianPhone;
+    document.getElementById('emergency119Phone').value = state.emergency119Phone;
+    document.getElementById('seniorAddress').value = state.seniorAddress;
+    document.getElementById('seniorAge').value = String(state.seniorAge);
+    document.getElementById('seniorDisease').value = state.seniorDisease;
 }
 
 function syncStep3Inputs() {
@@ -1112,32 +2035,58 @@ function syncStep3Inputs() {
     state.seniorDisease = document.getElementById('seniorDisease').value || state.seniorDisease;
     saveState();
 }
+
 function goToStep(n) {
-    stopCamera(); state.step = n; state.monitoring = false; saveState();
+    stopCamera();
+    if (poseCalibSession.active) resetPoseCalibrationSession();
+    state.step = n;
+    state.monitoring = false;
+    saveState();
     document.getElementById('step1Screen').classList.toggle('hidden', n !== 1);
     document.getElementById('step2Screen').classList.toggle('hidden', n !== 2);
     document.getElementById('step3Screen').classList.toggle('hidden', n !== 3);
     document.getElementById('monitorScreen').classList.add('hidden');
     document.getElementById('reconfigureBtn').classList.add('hidden');
     document.getElementById('headerTitle').textContent = '홈케어 세팅 · ' + n + '/3';
-    updateRoomUI(); updatePoseUI(); updateHomeLocationUI(); updateObserveButtonsVisibility(); renderCanvas();
+    if (n === 3) populateStep3InputsFromState();
+    updateRoomUI();
+    updatePoseUI();
+    updateHomeLocationUI();
+    updateObserveButtonsVisibility();
+    updateEngineStatusUI();
+    renderCanvas();
 }
+
 function startObservationMode(sourceLabel) {
-    stopCamera(); syncStep3Inputs(); state.monitoring = true; state.simMode = 'normal'; saveState();
+    stopCamera();
+    syncStep3Inputs();
+    state.monitoring = true;
+    state.simMode = 'normal';
+    saveState();
     document.getElementById('step1Screen').classList.add('hidden');
     document.getElementById('step2Screen').classList.add('hidden');
     document.getElementById('step3Screen').classList.add('hidden');
     document.getElementById('monitorScreen').classList.remove('hidden');
     document.getElementById('reconfigureBtn').classList.remove('hidden');
     document.getElementById('headerTitle').textContent = '실시간 관찰 · 하루 리포트';
-    updateHomeLocationUI(); populateDateSelector(); switchMonitorTab('monitor');
-    startNoMoveWatcher(); startDetectionLoop(); recordCurrentLocationToRoute('관찰 시작 위치');
+    registerLifeReaction('관찰 시작 (' + (sourceLabel || '실행') + ')', 5);
+    updateHomeLocationUI();
+    updateLifeReactionUI();
+    updateEngineStatusUI();
+    populateDateSelector();
+    switchMonitorTab('monitor');
+    startNoMoveWatcher();
+    startDetectionLoop();
+    requestWakeLockSafe();
+    recordCurrentLocationToRoute('관찰 시작 위치');
     addLog('관찰시작 (' + (sourceLabel || '실행') + ')', 'ok');
-    speakVoice('전신 관절 관찰을 시작합니다.');
+    speakVoice('전신 관절 및 생활반응 관찰을 시작합니다.');
     toggleRealCamera('monitor', true);
 }
+
 function switchMonitorTab(tab) {
-    state.subTab = tab; saveState();
+    state.subTab = tab;
+    saveState();
     document.getElementById('subTabMonitor').classList.toggle('active', tab === 'monitor');
     document.getElementById('subTabReport').classList.toggle('active', tab === 'report');
     document.getElementById('subTabChat').classList.toggle('active', tab === 'chat');
@@ -1147,8 +2096,15 @@ function switchMonitorTab(tab) {
     if (tab === 'report') populateDateSelector();
     if (tab === 'monitor' && !cameraStream) toggleRealCamera('monitor', true);
 }
+
 async function testMicrophone() {
-    if (micStream) { micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} }); micStream = null; cancelAnimationFrame(micAnim); document.getElementById('micMeterFill').style.width = '15%'; return; }
+    if (micStream) {
+        micStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        micStream = null;
+        cancelAnimationFrame(micAnim);
+        document.getElementById('micMeterFill').style.width = '15%';
+        return;
+    }
     try {
         micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), analyser = ctx.createAnalyser();
@@ -1161,99 +2117,209 @@ async function testMicrophone() {
             document.getElementById('micMeterFill').style.width = Math.min(100, Math.max(12, Math.round(avg * 2.2))) + '%';
             micAnim = requestAnimationFrame(meter);
         };
-        meter(); showToast('마이크 테스트가 시작되었습니다.');
-    } catch (_) { showToast('마이크 권한을 허용해 주세요.'); }
+        meter();
+        showToast('마이크 테스트가 시작되었습니다.');
+    } catch (_) {
+        showToast('마이크 권한을 허용해 주세요.');
+    }
 }
+
 function setupChargingAutoRun() {
     if (!('getBattery' in navigator)) return;
     navigator.getBattery().then((battery) => {
         const onChargingChange = () => {
             if (battery.charging) {
-                addLog('충전 시작 감지 -> 앱 동시 실행', 'ok');
-                if (!state.monitoring && hasBaselineSaved()) startObservationMode('충전 시작');
-                else if (!cameraStream) toggleRealCamera(state.monitoring ? 'monitor' : (state.step === 2 ? 'pose' : 'setup'), true);
+                registerLifeReaction('충전기 연결', 5);
+                addLog('충전 시작 감지 -> 앱 동시 실행 및 생활반응 기록', 'ok');
+                if (!state.monitoring && hasBaselineSaved()) {
+                    startObservationMode('충전 시작');
+                } else if (!cameraStream) {
+                    toggleRealCamera(state.monitoring ? 'monitor' : (state.step === 2 ? 'pose' : 'setup'), true);
+                }
             }
         };
         battery.addEventListener('chargingchange', onChargingChange);
         if (battery.charging) onChargingChange();
     }).catch(() => {});
 }
+
 function bindEvents() {
     const onClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-    onClick('topDailyBtn', () => { if (!state.monitoring) startObservationMode('하루 리포트 진입'); switchMonitorTab('report'); });
+
+    ['sleepStart','medTime','outdoorTime','dailyReportTime','guardianPhone','emergency119Phone','seniorAddress','seniorAge','seniorDisease'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', syncStep3Inputs);
+            el.addEventListener('change', syncStep3Inputs);
+        }
+    });
+
+    onClick('topDailyBtn', () => {
+        if (!state.monitoring) startObservationMode('하루 리포트 진입');
+        switchMonitorTab('report');
+    });
     onClick('reconfigureBtn', () => goToStep(1));
     onClick('topRecoveryBtn', () => document.getElementById('safeRecoveryOverlay').classList.remove('hidden'));
     onClick('btnCloseRecoveryModal', () => document.getElementById('safeRecoveryOverlay').classList.add('hidden'));
-    onClick('btnRecoverKeep', () => { document.getElementById('safeRecoveryOverlay').classList.add('hidden'); if (state.monitoring) startObservationMode('복구'); else goToStep(state.step); });
-    onClick('btnRecoverReset', () => { document.getElementById('safeRecoveryOverlay').classList.add('hidden'); localStorage.removeItem(STORAGE_KEY); state = loadState(); goToStep(1); });
+    onClick('btnRecoverKeep', () => {
+        document.getElementById('safeRecoveryOverlay').classList.add('hidden');
+        if (state.monitoring) startObservationMode('복구');
+        else goToStep(state.step);
+    });
+    onClick('btnRecoverReset', () => {
+        document.getElementById('safeRecoveryOverlay').classList.add('hidden');
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        goToStep(1);
+    });
+
     onClick('btnSetupCamToggle', () => toggleRealCamera('setup', false));
     onClick('btnPoseCamToggle', () => toggleRealCamera('pose', false));
     onClick('btnMonitorCamToggle', () => toggleRealCamera('monitor', false));
+
+    const retryEngine = () => {
+        initPoseEngine(true);
+        showToast(mpEngineStatus === 'ready'
+            ? 'AI 33관절 추적 엔진이 정상 연결되었습니다.'
+            : '오프라인/제한 환경으로 폴백 모드(휴대폰 센서·화면 감지)로 동작합니다.');
+    };
+    onClick('btnRetryPoseEngine2', retryEngine);
+    onClick('btnEngineStatusMonitor', retryEngine);
+
     const toggleNight = () => {
-        state.nightBoost = !state.nightBoost; saveState();
-        ['setupVideo','poseVideo','monitorVideo'].forEach((id) => { const v = document.getElementById(id); if (v) v.classList.toggle('night-boost', state.nightBoost); });
+        state.nightBoost = !state.nightBoost;
+        saveState();
+        ['setupVideo','poseVideo','monitorVideo'].forEach((id) => {
+            const v = document.getElementById(id);
+            if (v) v.classList.toggle('night-boost', state.nightBoost);
+        });
         document.getElementById('btnToggleNightBoost1').textContent = '야간 저조도 보정: ' + (state.nightBoost ? '켜짐' : '꺼짐');
         document.getElementById('btnToggleNightBoost2').textContent = '야간 저조도 보정: ' + (state.nightBoost ? '켜짐' : '꺼짐');
-        document.getElementById('btnNightBoostMonitor').textContent = '야간 저조도 보정 ' + (state.nightBoost ? 'ON' : 'OFF');
+        document.getElementById('btnNightBoostMonitor').textContent = '야간 보정 ' + (state.nightBoost ? 'ON' : 'OFF');
     };
-    onClick('btnToggleNightBoost1', toggleNight); onClick('btnToggleNightBoost2', toggleNight); onClick('btnNightBoostMonitor', toggleNight);
-    onClick('btnSelectLiving', () => selectRoomZone('living')); onClick('btnSelectBedroom', () => selectRoomZone('bedroom'));
+    onClick('btnToggleNightBoost1', toggleNight);
+    onClick('btnToggleNightBoost2', toggleNight);
+    onClick('btnNightBoostMonitor', toggleNight);
+
+    onClick('btnSelectLiving', () => selectRoomZone('living'));
+    onClick('btnSelectBedroom', () => selectRoomZone('bedroom'));
     document.querySelectorAll('.f-chip').forEach((btn) => btn.addEventListener('click', () => toggleFurnitureChip(btn)));
     onClick('btnCaptureZone', saveCurrentRoomSpace);
-    onClick('btnNextToStep2', () => goToStep(2)); onClick('btnBackToStep1', () => goToStep(1));
-    onClick('btnNextToStep3', () => goToStep(3)); onClick('btnBackToStep2', () => goToStep(2));
-    onClick('poseRoomLivingBtn', () => selectPoseRoom('living')); onClick('poseRoomBedroomBtn', () => selectPoseRoom('bedroom'));
-    onClick('poseBtnWalk', () => selectPoseType('walk')); onClick('poseBtnSit', () => selectPoseType('sit')); onClick('poseBtnLie', () => selectPoseType('lie'));
-    onClick('btnSavePose', savePoseSkeletonBaseline);
+
+    onClick('btnNextToStep2', () => goToStep(2));
+    onClick('btnBackToStep1', () => goToStep(1));
+    onClick('btnNextToStep3', () => goToStep(3));
+    onClick('btnBackToStep2', () => goToStep(2));
+
+    onClick('poseRoomLivingBtn', () => selectPoseRoom('living'));
+    onClick('poseRoomBedroomBtn', () => selectPoseRoom('bedroom'));
+    onClick('poseBtnWalk', () => selectPoseType('walk'));
+    onClick('poseBtnSit', () => selectPoseType('sit'));
+    onClick('poseBtnLie', () => selectPoseType('lie'));
+    onClick('btnSavePose', startPose15SecCalibration);
+
     onClick('btnStartObserveFromStep1', () => startObservationMode('1단계 관찰시작'));
     onClick('btnStartObserveFromStep2', () => startObservationMode('2단계 관찰시작'));
     onClick('btnStartObserveStep3', () => startObservationMode('3단계 관찰시작'));
+
     onClick('btnSetHomeLocation', saveHomeBaseLocation);
+    onClick('btnEnableMotion', enablePhoneMotionSensorManual);
     onClick('btnRecordLocationNow', () => recordCurrentLocationToRoute('수동 위치 기록'));
-    onClick('btnAddSimSteps', () => { const r = getTodayRecord(); r.phoneSteps += 500; saveState(); populateDateSelector(r.date); });
+    onClick('btnAddSimSteps', () => {
+        const r = getTodayRecord();
+        r.phoneSteps += 500;
+        registerLifeReaction('걸음·활동 기록(+500보)', 180);
+        saveState();
+        updateHomeLocationUI();
+        populateDateSelector(r.date);
+        showToast('+500보 및 활동시간(3분)이 기록되었습니다.');
+    });
+
     onClick('btnTestSpeaker', () => speakVoice('스피커 음성 질문 테스트입니다. 잘 들리시나요?'));
     onClick('btnTestMic', testMicrophone);
-    onClick('subTabMonitor', () => switchMonitorTab('monitor')); onClick('subTabReport', () => switchMonitorTab('report')); onClick('subTabChat', () => switchMonitorTab('chat'));
-    onClick('btnSimNormalRest', () => { state.simMode = 'normal'; resetNoMoveTimer(); document.getElementById('headerStatusDot').classList.remove('danger'); updateMonitorMetrics(0, 0, '정상'); addLog('관절 기준 범위 내 활동 유지', 'ok'); });
-    onClick('btnSim50Change', () => { state.simMode = 'spike'; startVoiceThreeQuestions('관절 기준 대비 +55% 급변 감지'); });
+
+    onClick('subTabMonitor', () => switchMonitorTab('monitor'));
+    onClick('subTabReport', () => switchMonitorTab('report'));
+    onClick('subTabChat', () => switchMonitorTab('chat'));
+
+    onClick('btnSimNormalRest', () => {
+        state.simMode = 'normal';
+        registerLifeReaction('정상 범위 확인', 5);
+        document.getElementById('headerStatusDot').classList.remove('danger');
+        updateMonitorMetrics(0, 0, '정상');
+        addLog('관절 기준 범위 내 활동 유지', 'ok');
+    });
+    onClick('btnSim50Change', () => startVoiceThreeQuestions('관절 기준 대비 +55% 급변 감지'));
     onClick('btnSimNoMove', () => startVoiceThreeQuestions('무움직임 감지'));
-    onClick('btnSimFall', () => startVoiceThreeQuestions('급격한 낙상 감지'));
+    onClick('btnSimFall', () => startVoiceThreeQuestions('급격한 낙상 · 안전반경 이탈 감지'));
     onClick('btnClearLogs', () => { state.logs = []; saveState(); renderLogs(); });
+
     const sel = document.getElementById('dateSelector');
     if (sel) sel.addEventListener('change', (e) => renderDailyReport(e.target.value));
     onClick('btnSendDailyNow', sendDailyReportData);
+    onClick('btnCopyDailyReport', copyDailyReportToClipboard);
+    onClick('btnExportTxtReport', exportDailyReportAsTxt);
+    onClick('btnExportJsonReport', exportDailyReportAsJson);
+
     onClick('btnVoicePositive', () => confirmSafeByVoice('괜찮아'));
     onClick('btnVoiceNegative', () => sendEmergencySmsNow('음성 대답: 아퍼/도움'));
     onClick('btnFallNow', () => sendEmergencySmsNow('3회 음성 확인 후 긴급 문자 발송'));
-    onClick('btnCloseEmergencySent', () => { document.getElementById('emergencySentModal').classList.add('hidden'); state.simMode = 'normal'; document.getElementById('headerStatusDot').classList.remove('danger'); });
+    onClick('btnCloseEmergencySent', () => {
+        document.getElementById('emergencySentModal').classList.add('hidden');
+        state.simMode = 'normal';
+        document.getElementById('headerStatusDot').classList.remove('danger');
+    });
+
     const sendChat = () => {
         const inp = document.getElementById('chatInput'), txt = inp.value.trim();
         if (!txt) return;
         inp.value = '';
+        registerLifeReaction('음성/대화 응답', 10);
         const stream = document.getElementById('chatStream');
         stream.innerHTML += '<div class="bubble-row-user"><div class="bubble-user">' + txt + '</div></div>';
         let reply = '어르신 말씀을 확인했습니다. 안전하게 살펴보고 있습니다.';
         if (txt.includes('약')) reply = '약 먹는 시간은 ' + state.medTime + '입니다.';
-        else if (txt.includes('아퍼') || txt.includes('아파') || txt.includes('도와')) { reply = '불편하신 상황이 확인되어 긴급 문자를 연결합니다.'; sendEmergencySmsNow('대화창 도움 요청("' + txt + '")'); }
-        else if (txt.includes('괜찮')) reply = '괜찮으시다니 다행입니다.';
+        else if (txt.includes('아퍼') || txt.includes('아파') || txt.includes('도와')) {
+            reply = '불편하신 상황이 확인되어 긴급 문자를 연결합니다.';
+            sendEmergencySmsNow('대화창 도움 요청("' + txt + '")');
+        } else if (txt.includes('괜찮')) {
+            reply = '괜찮으시다니 다행입니다.';
+        }
         stream.innerHTML += '<div class="bubble-row-ai"><div class="ai-avatar">AI</div><div class="bubble-ai">' + reply + '</div></div>';
-        stream.scrollTop = stream.scrollHeight; speakVoice(reply);
+        stream.scrollTop = stream.scrollHeight;
+        speakVoice(reply);
     };
     onClick('btnSendChat', sendChat);
     onClick('chipOk', () => { document.getElementById('chatInput').value = '괜찮아'; sendChat(); });
     onClick('chipPain', () => { document.getElementById('chatInput').value = '아퍼, 도와줘'; sendChat(); });
     onClick('chipMed', () => { document.getElementById('chatInput').value = '약 먹는 시간 알려줘'; sendChat(); });
 }
+
 function initApp() {
     try {
-        bindEvents(); updateRoomUI(); updatePoseUI(); updateHomeLocationUI(); updateObserveButtonsVisibility(); renderLogs(); setupChargingAutoRun();
-        if (state.monitoring) startObservationMode('앱 실행');
-        else { goToStep(state.step || 1); toggleRealCamera(state.step === 2 ? 'pose' : 'setup', true); }
+        populateStep3InputsFromState();
+        bindEvents();
+        initPoseEngine(false);
+        setupNonDockedLifeTrackers();
+        updateRoomUI();
+        updatePoseUI();
+        updateHomeLocationUI();
+        updateLifeReactionUI();
+        updateObserveButtonsVisibility();
+        renderLogs();
+        setupChargingAutoRun();
+        if (state.monitoring) {
+            startObservationMode('앱 실행');
+        } else {
+            goToStep(state.step || 1);
+            toggleRealCamera(state.step === 2 ? 'pose' : 'setup', true);
+        }
     } catch (err) {
         console.error(err);
         goToStep(1);
     }
 }
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
 else initApp();
 </script>
