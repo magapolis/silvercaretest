@@ -591,7 +591,9 @@ let lastPhoneInteractionAt = Date.now(), lastAccelSignalAt = 0, lastStepAccelAt 
 let scheduleNotifiedToday = { med: '', sleep: '', outdoor: '' }, lastGeofenceAlertAt = 0, nightWanderingWalkSec = 0, wakeLockSentinel = null;
 
 // ===== [개선] 음성 출력 잠금 해제 + 한국어 TTS + 안드로이드 브릿지 + 비프음 폴백 =====
+// ===== [GitHub 웹 전용] 음성 출력 잠금 해제 + 한국어 TTS + 비프음 폴백 =====
 let audioCtxUnlocked = null;
+let ttsUnlocked = false;
 
 function unlockAudioAndVoice() {
     try {
@@ -600,13 +602,18 @@ function unlockAudioAndVoice() {
             if (!audioCtxUnlocked) audioCtxUnlocked = new Ctx();
             if (audioCtxUnlocked.state === 'suspended') audioCtxUnlocked.resume();
         }
-        if ('speechSynthesis' in window) {
+        if ('speechSynthesis' in window && !ttsUnlocked) {
             window.speechSynthesis.getVoices();
+            // 모바일 브라우저의 자동재생 차단을 풀기 위해 무음 1회 실행
+            const dummy = new SpeechSynthesisUtterance('');
+            dummy.volume = 0;
+            window.speechSynthesis.speak(dummy);
+            ttsUnlocked = true;
         }
     } catch (_) {}
 }
-window.addEventListener('pointerdown', unlockAudioAndVoice, { once: true, passive: true });
-window.addEventListener('touchstart', unlockAudioAndVoice, { once: true, passive: true });
+window.addEventListener('pointerdown', unlockAudioAndVoice, { passive: true });
+window.addEventListener('touchstart', unlockAudioAndVoice, { passive: true });
 
 function playAlertBeep(repeat = 2) {
     try {
@@ -620,7 +627,7 @@ function playAlertBeep(repeat = 2) {
             const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.value = 880;
-            gain.gain.setValueAtTime(0.35, ctx.currentTime + i * 0.28);
+            gain.gain.setValueAtTime(0.4, ctx.currentTime + i * 0.28);
             gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.28 + 0.18);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -636,18 +643,8 @@ function speakVoice(text, onDone) {
         if (typeof onDone === 'function') onDone();
     };
 
-    if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
-        try {
-            isSpeaking = true;
-            window.AndroidTTS.speak(text);
-            setTimeout(finish, Math.min(8000, Math.max(2500, text.length * 160)));
-            return;
-        } catch (_) {}
-    }
-
     if (!('speechSynthesis' in window)) {
         playAlertBeep(2);
-        showToast('음성 엔진이 없어 알림음으로 대체했습니다.');
         setTimeout(finish, 800);
         return;
     }
