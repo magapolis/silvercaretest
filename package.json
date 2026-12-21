@@ -2,7 +2,7 @@
   "name": "senior-homecare",
   "version": "1.0.0",
   "dependencies": {
-    "@capacitor-community/text-to-speech": "^6.0.0",
+    "@capacitor-community/text-to-speech": "^5.0.0",
     "@capacitor/android": "^6.0.0",
     "@capacitor/cli": "^6.0.0",
     "@capacitor/core": "^6.0.0"
