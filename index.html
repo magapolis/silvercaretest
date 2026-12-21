@@ -565,7 +565,7 @@ let speechRecognizer = null, isSpeaking = false, toastTimer = null, micStream = 
 let lastPhoneInteractionAt = Date.now(), lastAccelSignalAt = 0, lastStepAccelAt = 0, phoneMotionSensorActive = false;
 let scheduleNotifiedToday = { med: '', sleep: '', outdoor: '' }, lastGeofenceAlertAt = 0, nightWanderingWalkSec = 0, wakeLockSentinel = null;
 
-// ===== 음성 잠금 해제 + AndroidTTS 브릿지 + 한국어 TTS + 비프음 폴백 =====
+// ===== 음성 잠금 해제 + Capacitor TTS 플러그인 + 한국어 TTS + 비프음 폴백 =====
 let audioCtxUnlocked = null;
 let ttsUnlocked = false;
 
@@ -619,13 +619,24 @@ function speakVoice(text, onDone) {
         if (typeof onDone === 'function') onDone();
     };
 
-    // APK(WebView) 환경이면 안드로이드 내장 스피커로 직접 출력
-    if (window.AndroidTTS && typeof window.AndroidTTS.speakKorean === 'function') {
-        window.AndroidTTS.speakKorean(text);
-        setTimeout(finish, Math.min(9000, Math.max(3000, text.length * 190)));
+    // Capacitor APK 환경이면 안드로이드 내장 스피커(TTS 플러그인)로 직접 출력
+    const capTTS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
+    if (capTTS && typeof capTTS.speak === 'function') {
+        isSpeaking = true;
+        capTTS.speak({
+            text: text,
+            lang: 'ko-KR',
+            rate: 0.95,
+            pitch: 1.0,
+            volume: 1.0
+        }).then(finish).catch(() => {
+            playAlertBeep(2);
+            finish();
+        });
         return;
     }
 
+    // 브라우저 테스트용 기존 코드 유지
     unlockAudioAndVoice();
 
     if (!('speechSynthesis' in window)) {
