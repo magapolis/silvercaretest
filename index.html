@@ -158,7 +158,7 @@
         <div>
             <span class="step-badge">STEP 01 · 단일 공간 가구 구역 지정</span>
             <h1 class="step-heading">화면에서 침대·쇼파·의자 영역 지정</h1>
-            <p class="step-desc">거실·침실 구분 없이 카메라가 비추는 현재 공간 1곳에서 가구 버튼을 누르고 <strong>화면 위를 드래그</strong>해 영역을 지정하세요. (쇼파·의자는 앉기/눕기만 적용됩니다.)</p>
+            <p class="step-desc">거실·침실 구분 없이 카메라가 비추는 현재 공간 1곳에서 가구 버튼을 누르고 <strong>화면 위를 드래그</strong>해 영역을 지정하세요. (쇼파·의자는 앉기/기대기 위주로 판정됩니다.)</p>
         </div>
         <div class="canvas-box">
             <video id="setupVideo" autoplay playsinline muted class="hidden night-boost"></video>
@@ -193,7 +193,7 @@
         <div>
             <span class="step-badge">STEP 02 · 원클릭 10초 움직임 측정 (평균 ±30%)</span>
             <h1 class="step-heading">10초 움직임 확인 후 평균±30% 자동 저장</h1>
-            <p class="step-desc">서기·앉기·눕기를 따로 고를 필요 없이, <strong>촬영 버튼 한 번</strong>으로 10초 동안 움직임을 확인해 <strong>평균값에서 ±30% 허용 범위</strong>를 자동 저장합니다.</p>
+            <p class="step-desc">촬영 버튼을 누르고 <strong>10초 측정이 완전히 끝난 뒤</strong> 실제 인식된 관절 샘플의 <strong>평균값 ±30% 허용 범위</strong>가 저장됩니다.</p>
         </div>
         <div class="canvas-box">
             <video id="poseVideo" autoplay playsinline muted class="hidden night-boost"></video>
@@ -333,7 +333,7 @@
                     <span id="liveMatchRate" style="font-weight:900;color:#fff;">변화 0% · 정상</span>
                 </div>
                 <div id="engineFallbackHint" style="color:#cbd5e1;font-size:11px;">
-                    저장된 10초 평균값의 ±30% 범위를 벗어나거나 낙상 의심 3초 미회복 시 음성 3회 질의로 진입합니다.
+                    저장된 10초 평균값의 ±30% 범위를 벗어나거나 낙상 의심 3초 미회복 시 30초 간격 음성 3회 질의로 진입합니다.
                 </div>
             </div>
 
@@ -423,18 +423,18 @@
         </div>
     </section>
 
-    <!-- 음성 3회 확인 모달 -->
+    <!-- 음성 3회 확인 모달 (30초 간격) -->
     <div id="fallAlertModal" class="overlay-modal fall-theme hidden">
         <div class="card-modal-box" style="text-align:center;">
             <div id="alertBadgeType" style="font-size:14px;font-weight:900;color:#e11d48;">음성 상태 확인 (1 / 3회 질문)</div>
             <h2 id="alertModalHeading" style="font-size:20px;font-weight:900;margin:8px 0;">괜찮으세요? 어디 불편하신가요?</h2>
             <p style="font-size:13.5px;color:#334155;line-height:1.45;margin:6px 0 10px;">
-                음성으로 3회 질문하고 대답을 확인합니다.<br>
-                다음 확인까지 <span id="fallCountdownSec" style="font-weight:900;color:#e11d48;font-size:20px;">20</span>초 남았습니다.
+                30초 간격으로 3회 질문합니다.<br>
+                다음 확인까지 <span id="fallCountdownSec" style="font-weight:900;color:#e11d48;font-size:20px;">30</span>초 남았습니다.
             </p>
-            <div id="voiceListenBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:8px;margin-bottom:10px;font-size:12px;font-weight:700;color:#0f766e;">음성 질문 출력 후 마이크 대답을 듣습니다...</div>
+            <div id="voiceListenBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:8px;margin-bottom:10px;font-size:12px;font-weight:700;color:#0f766e;">음성 질문 출력 후 30초 동안 마이크 대답을 듣습니다...</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-                <button type="button" id="btnVoicePositive" class="btn-primary emerald" style="font-size:13.5px;">"괜찮아" 응답확인</button>
+                <button type="button" id="btnVoicePositive" class="btn-primary emerald" style="font-size:13.5px;">"괜찮아 / 응" 응답확인</button>
                 <button type="button" id="btnVoiceNegative" class="btn-primary" style="background:#e11d48;font-size:13.5px;">"아퍼/도움" 긴급문자</button>
             </div>
             <button type="button" id="btnFallNow" class="btn-secondary" style="width:100%;background:#fee2e2;color:#991b1b;font-size:13px;">3회 확인 후 즉시 긴급 문자 발송</button>
@@ -469,10 +469,11 @@
 <div id="toastBanner" class="toast-banner hidden"></div>
 
 <script>
-const STORAGE_KEY = 'senior_care_10sec_pm30_v10';
+const STORAGE_KEY = 'senior_care_10sec_pm30_v11';
 const DAY_NAMES = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
 const CALIBRATION_TARGET_SEC = 10.0;
 const HOME_GEOFENCE_RADIUS_M = 100;
+const VOICE_QUESTION_INTERVAL_SEC = 30;
 
 const ZONE_META = {
     sofa:  { label: '쇼파', stroke: '#f59e0b', fill: 'rgba(245,158,11,0.22)' },
@@ -559,12 +560,12 @@ const fallGuard = {
 };
 
 let mpPose = null, mpEngineStatus = 'loading', mpPoseBusy = false, lastMpSentAt = 0, lastSkeletonSeenAt = 0, renderLoopId = null;
-let noMoveSeconds = 0, noMoveInterval = null, alertTimer = null, alertQuestionIndex = 0, alertCountdown = 20;
+let noMoveSeconds = 0, noMoveInterval = null, alertTimer = null, alertQuestionIndex = 0, alertCountdown = VOICE_QUESTION_INTERVAL_SEC;
 let speechRecognizer = null, isSpeaking = false, toastTimer = null, micStream = null, micAnim = null;
 let lastPhoneInteractionAt = Date.now(), lastAccelSignalAt = 0, lastStepAccelAt = 0, phoneMotionSensorActive = false;
 let scheduleNotifiedToday = { med: '', sleep: '', outdoor: '' }, lastGeofenceAlertAt = 0, nightWanderingWalkSec = 0, wakeLockSentinel = null;
 
-// ===== [GitHub 웹/모바일 전용] 음성 잠금 해제 + 한국어 TTS + 비프음 폴백 =====
+// ===== 음성 잠금 해제 + 한국어 TTS + 비프음 폴백 =====
 let audioCtxUnlocked = null;
 let ttsUnlocked = false;
 
@@ -575,12 +576,15 @@ function unlockAudioAndVoice() {
             if (!audioCtxUnlocked) audioCtxUnlocked = new Ctx();
             if (audioCtxUnlocked.state === 'suspended') audioCtxUnlocked.resume();
         }
-        if ('speechSynthesis' in window && !ttsUnlocked) {
+        if ('speechSynthesis' in window) {
             window.speechSynthesis.getVoices();
-            const dummy = new SpeechSynthesisUtterance('');
-            dummy.volume = 0;
-            window.speechSynthesis.speak(dummy);
-            ttsUnlocked = true;
+            if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
+            if (!ttsUnlocked) {
+                const dummy = new SpeechSynthesisUtterance('');
+                dummy.volume = 0;
+                window.speechSynthesis.speak(dummy);
+                ttsUnlocked = true;
+            }
         }
     } catch (_) {}
 }
@@ -729,8 +733,9 @@ function detectZoneForPoint(nx, ny) {
 }
 
 function classifyPoseByZone(spineDeg, kneeDeg, zoneType) {
+    // 쇼파·의자에 기대어 앉는 자세(52~65°)를 눕기로 오탐하지 않도록 상향 조정
     if (zoneType === 'sofa' || zoneType === 'chair') {
-        return spineDeg >= 52 ? 'lie' : 'sit';
+        return spineDeg >= 65 ? 'lie' : 'sit';
     }
     if (spineDeg >= 55) return 'lie';
     if (kneeDeg < 140) return 'sit';
@@ -753,6 +758,7 @@ function smoothPoseLabel(rawPose) {
 
 function evaluateFallWithFilter(hipY, spineDeg, zoneType, now) {
     if (now < fallGuard.cooldownUntil) return { status: 'normal', info: '쿨다운 대기 중' };
+    // 침대 구역에서는 일반 수면/휴식으로 보고 낙상 판정 제외
     if (zoneType === 'bed' && fallGuard.candidateAt === 0) return { status: 'normal', info: '침대 휴식 구역' };
 
     const alpha = 0.35;
@@ -772,7 +778,7 @@ function evaluateFallWithFilter(hipY, spineDeg, zoneType, now) {
 
     if (fallGuard.candidateAt > 0) {
         const elapsed = now - fallGuard.candidateAt;
-        if (sSpine < 38 || sHipY < fallGuard.candidateHipY + 0.06) {
+        if (sSpine < 38 || sHipY < fallGuard.candidateHipY + 0.05) {
             fallGuard.candidateAt = 0;
             return { status: 'cancelled', info: '자세 회복 감지 · 낙상 의심 자동 취소' };
         }
@@ -791,7 +797,9 @@ function evaluateFallWithFilter(hipY, spineDeg, zoneType, now) {
     const hipDrop = sHipY - past.hipY;
     const dropSpeed = hipDrop / dtSec;
 
-    if (hipDrop >= 0.18 && dropSpeed >= 0.28 && sSpine >= 55) {
+    // 쇼파/의자 구역은 더 엄격하게(65° 이상), 일반 바닥은 느린 낙상도 잡히도록(0.15 / 0.20) 튜닝
+    const spineThreshold = (zoneType === 'sofa' || zoneType === 'chair') ? 65 : 55;
+    if (hipDrop >= 0.15 && dropSpeed >= 0.20 && sSpine >= spineThreshold) {
         fallGuard.candidateAt = now;
         fallGuard.candidateHipY = past.hipY;
         return { status: 'suspected', info: '낙상 의심 진입 (하강 ' + Math.round(hipDrop * 100) + '%, 척추 ' + sSpine + '°)' };
@@ -807,7 +815,7 @@ function updateEngineStatusUI() {
     if (mpEngineStatus === 'ready') {
         if (step2Btn) { step2Btn.textContent = 'AI 관절엔진: 준비 완료'; step2Btn.classList.remove('warn'); }
         if (monBtn) { monBtn.textContent = 'AI 관절엔진 정상'; monBtn.className = 'pill-btn engine-ok'; }
-        if (hintEl) hintEl.textContent = '10초 평균±30% 기준 · 쇼파/의자 앉기·눕기 제한 · 3초 낙상 검증 작동 중';
+        if (hintEl) hintEl.textContent = '10초 평균±30% 기준 · 기대기 완화 · 이불/침대 유예 · 3초 낙상 검증 작동 중';
     } else if (mpEngineStatus === 'fallback') {
         if (step2Btn) { step2Btn.textContent = 'AI 관절엔진: 오프라인 폴백(재시도)'; step2Btn.classList.add('warn'); }
         if (monBtn) { monBtn.textContent = '폴백 모드(센서·화면 감지)'; monBtn.className = 'pill-btn engine-warn'; }
@@ -824,11 +832,17 @@ function initPoseEngine(forceRetry) {
     if (typeof window.Pose === 'undefined') { mpEngineStatus = 'fallback'; updateEngineStatusUI(); return; }
     try {
         mpPose = new window.Pose({ locateFile: (file) => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose/' + file });
-        mpPose.setOptions({ modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.45, minTrackingConfidence: 0.45 });
+        mpPose.setOptions({
+            modelComplexity: 1,
+            smoothLandmarks: true,
+            enableSegmentation: false,
+            minDetectionConfidence: 0.35,
+            minTrackingConfidence: 0.35
+        });
         mpPose.onResults((res) => {
             mpPoseBusy = false;
             if (mpEngineStatus !== 'ready') { mpEngineStatus = 'ready'; updateEngineStatusUI(); }
-            if (res && res.poseLandmarks && res.poseLandmarks.length >= 29) analyzeFullBodySkeleton(res.poseLandmarks, Date.now());
+            if (res && res.poseLandmarks && res.poseLandmarks.length >= 25) analyzeFullBodySkeleton(res.poseLandmarks, Date.now());
             else { skeletonState.detected = false; skeletonState.landmarks = null; }
         });
         mpEngineStatus = 'ready';
@@ -919,20 +933,20 @@ function angleBetweenThreePoints(a, b, c) {
     return Math.round((Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)))) * 180) / Math.PI);
 }
 function midpoint(p1, p2) { return (p1 && p2) ? { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 } : (p1 || p2 || null); }
-function isVisible(pt, th = 0.5) { return pt && (pt.visibility === undefined || pt.visibility >= th); }
+function isVisible(pt, th = 0.25) { return pt && (pt.visibility === undefined || pt.visibility >= th); }
 
 function analyzeFullBodySkeleton(lm, nowMs) {
     const tracked = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
     let visibleCount = 0;
-    tracked.forEach((i) => { if (isVisible(lm[i], 0.35)) visibleCount += 1; });
+    tracked.forEach((i) => { if (isVisible(lm[i], 0.25)) visibleCount += 1; });
     if (visibleCount < 5) {
         skeletonState.detected = false; skeletonState.visibleCount = visibleCount; skeletonState.landmarks = null; return;
     }
 
-    const lSho = isVisible(lm[11], 0.35) ? lm[11] : null, rSho = isVisible(lm[12], 0.35) ? lm[12] : null;
-    const lHip = isVisible(lm[23], 0.35) ? lm[23] : null, rHip = isVisible(lm[24], 0.35) ? lm[24] : null;
-    const lKnee = isVisible(lm[25], 0.35) ? lm[25] : null, rKnee = isVisible(lm[26], 0.35) ? lm[26] : null;
-    const lAnk = isVisible(lm[27], 0.35) ? lm[27] : null, rAnk = isVisible(lm[28], 0.35) ? lm[28] : null;
+    const lSho = isVisible(lm[11], 0.25) ? lm[11] : null, rSho = isVisible(lm[12], 0.25) ? lm[12] : null;
+    const lHip = isVisible(lm[23], 0.25) ? lm[23] : null, rHip = isVisible(lm[24], 0.25) ? lm[24] : null;
+    const lKnee = isVisible(lm[25], 0.25) ? lm[25] : null, rKnee = isVisible(lm[26], 0.25) ? lm[26] : null;
+    const lAnk = isVisible(lm[27], 0.25) ? lm[27] : null, rAnk = isVisible(lm[28], 0.25) ? lm[28] : null;
     const shoMid = midpoint(lSho, rSho), hipMid = midpoint(lHip, rHip);
 
     let spineAngleDeg = 0;
@@ -951,7 +965,7 @@ function analyzeFullBodySkeleton(lm, nowMs) {
         let distSum = 0, pairCnt = 0;
         [11,12,13,14,15,16,23,24,25,26,27,28].forEach((idx) => {
             const c = lm[idx], p = skeletonState.prevLandmarks[idx];
-            if (isVisible(c, 0.35) && isVisible(p, 0.35)) { distSum += Math.hypot(c.x - p.x, c.y - p.y); pairCnt += 1; }
+            if (isVisible(c, 0.25) && isVisible(p, 0.25)) { distSum += Math.hypot(c.x - p.x, c.y - p.y); pairCnt += 1; }
         });
         if (pairCnt > 0) jointVelocity = Math.min(100, Math.round(((distSum / pairCnt) / dt) * 90));
         const prevHip = midpoint(skeletonState.prevLandmarks[23], skeletonState.prevLandmarks[24]);
@@ -1097,6 +1111,7 @@ function startOneClick10SecCalibration() {
         toggleRealCamera('pose', true);
     }
 
+    // 측정 시작 시에는 기존 저장값을 건드리지 않고 별도 버퍼만 초기화
     calib10 = {
         active: true, elapsedSec: 0, lastTickMs: Date.now(), timerId: null,
         samples: 0, sumVelocity: 0, sumSpine: 0, sumKnee: 0
@@ -1104,9 +1119,9 @@ function startOneClick10SecCalibration() {
 
     const btn = document.getElementById('btnSavePose');
     if (btn) btn.textContent = '10초 측정 중... (누르면 취소)';
-    document.getElementById('calibProgressLabel').textContent = '10초 동안 움직임을 측정하고 있습니다...';
+    document.getElementById('calibProgressLabel').textContent = '10초 동안 움직임을 측정하고 있습니다... (완료 시 자동 저장)';
     speakVoice('10초 동안 움직임을 측정합니다. 평소처럼 움직여 주세요.');
-    showToast('10초 움직임 측정을 시작합니다.');
+    showToast('10초 움직임 측정을 시작합니다. 끝나기 전에는 기준값이 바뀌지 않습니다.');
 
     calib10.timerId = setInterval(() => {
         const now = Date.now();
@@ -1125,13 +1140,20 @@ function startOneClick10SecCalibration() {
 
 function finalize10SecCalibration() {
     const n = calib10.samples;
-    stopCalib10Timer('10초 측정 및 평균±30% 저장 완료');
+    stopCalib10Timer(n >= 5 ? '10초 측정 및 평균±30% 저장 완료' : '관절 인식 부족 — 다시 측정해 주세요');
 
-    const avgVel = n > 0 ? Math.max(2, Math.round((calib10.sumVelocity / n) * 10) / 10) : 10.0;
+    // 최소 5프레임 이상 실제 관절이 인식됐을 때만 평균값으로 저장
+    if (n < 5) {
+        showToast('관절이 충분히 인식되지 않았습니다(샘플 ' + n + '개). 카메라 앞에 서서 다시 측정해 주세요.');
+        speakVoice('관절 인식이 부족해 기준값이 저장되지 않았습니다. 다시 측정해 주세요.');
+        return;
+    }
+
+    const avgVel = Math.max(2, Math.round((calib10.sumVelocity / n) * 10) / 10);
     const minVel = Math.round(avgVel * 0.7 * 10) / 10;
     const maxVel = Math.round(avgVel * 1.3 * 10) / 10;
-    const avgSpine = n > 0 ? Math.round(calib10.sumSpine / n) : 15;
-    const avgKnee = n > 0 ? Math.round(calib10.sumKnee / n) : 150;
+    const avgSpine = Math.round(calib10.sumSpine / n);
+    const avgKnee = Math.round(calib10.sumKnee / n);
 
     state.motionBaseline = {
         saved: true, samples: n,
@@ -1144,7 +1166,7 @@ function finalize10SecCalibration() {
     updateObserveButtonsVisibility();
 
     const msg = '평균 속도 ' + avgVel + ' 기준, 허용 범위 ' + minVel + ' ~ ' + maxVel + ' (±30%)로 저장되었습니다.';
-    addLog('2단계 10초 측정 완료 (' + msg + ')', 'ok');
+    addLog('2단계 10초 측정 완료 (샘플 ' + n + '개 / ' + msg + ')', 'ok');
     speakVoice('10초 측정이 완료되었습니다. 평균값의 플러스 마이너스 30퍼센트 기준이 저장되었습니다.');
     showToast(msg);
 }
@@ -1311,7 +1333,7 @@ function startNoMoveWatcher() {
     clearInterval(noMoveInterval); noMoveSeconds = 0;
     noMoveInterval = setInterval(() => {
         if (!state.monitoring) return;
-        const nowMs = Date.now(), rec = getTodayRecord();
+        const now = new Date(), nowMs = now.getTime(), rec = getTodayRecord();
         if (document.visibilityState === 'visible' && (nowMs - lastPhoneInteractionAt <= 30000)) {
             rec.phoneUsageSeconds = (rec.phoneUsageSeconds || 0) + 1;
             if (rec.phoneUsageSeconds % 10 === 0) { saveState(); updateLifeReactionUI(); }
@@ -1319,10 +1341,22 @@ function startNoMoveWatcher() {
         checkDailySchedulesAndReport();
         if (!document.getElementById('fallAlertModal').classList.contains('hidden')) return;
         if (!document.getElementById('emergencySentModal').classList.contains('hidden')) return;
+
         noMoveSeconds += 1;
+        // 침대 구역이거나 야간 취침시간, 또는 이불 등으로 관절이 안 보이는 휴식 상태는 임계치를 크게 완화
+        const inBedOrNight = (skeletonState.currentZone === 'bed') || isNightSleepHours(now);
+        const hiddenByBlanket = !skeletonState.detected;
+        const limitSec = inBedOrNight ? 900 : (hiddenByBlanket ? 180 : 60);
+
         const el = document.getElementById('inactivityReadout');
-        if (el) el.textContent = '무움직임 경과: ' + noMoveSeconds + '초';
-        if (noMoveSeconds >= 60) { noMoveSeconds = 0; startVoiceThreeQuestions('60초 무움직임 감지 (카메라·비거치 폰 반응 없음)'); }
+        if (el) {
+            const label = inBedOrNight ? '수면/침대 유예' : (hiddenByBlanket ? '가림/이불 유예' : '일반 감시');
+            el.textContent = '무움직임: ' + noMoveSeconds + '/' + limitSec + '초 (' + label + ')';
+        }
+        if (noMoveSeconds >= limitSec) {
+            noMoveSeconds = 0;
+            startVoiceThreeQuestions(limitSec + '초 무움직임 감지 (카메라·비거치 폰 반응 없음)');
+        }
     }, 1000);
 }
 
@@ -1358,51 +1392,75 @@ function startVoiceThreeQuestions(reason) {
 }
 
 function runNextVoiceQuestion(reason) {
-    stopSpeechRecognition(); alertQuestionIndex += 1;
-    if (alertQuestionIndex > 3) { sendEmergencySmsNow(reason + ' · 음성 3회 질문 후 긴급 문자 발송'); return; }
+    stopSpeechRecognition();
+    alertQuestionIndex += 1;
+    if (alertQuestionIndex > 3) {
+        sendEmergencySmsNow(reason + ' · 음성 3회 질문 후 긴급 문자 발송');
+        return;
+    }
     const qs = [
-        '어르신, 괜찮으세요? 어디 불편하신 곳 있나요? 괜찮으면 괜찮다고 말씀해 주세요.',
+        '어르신, 괜찮으세요? 어디 불편하신 곳 있나요? 괜찮으면 괜찮아 또는 응이라고 말씀해 주세요.',
         '어르신, 두 번째 확인입니다. 괜찮으시면 네 또는 괜찮아라고 대답해 주세요.',
         '어르신, 마지막 세 번째 확인입니다. 불편하시면 아퍼 또는 도와줘라고 말씀해 주세요.'
     ];
     const q = qs[alertQuestionIndex - 1];
     document.getElementById('alertBadgeType').textContent = '음성 상태 확인 (' + alertQuestionIndex + ' / 3회 질문)';
     document.getElementById('alertModalHeading').textContent = q;
-    document.getElementById('voiceListenBox').textContent = '음성 질문 중... 끝난 뒤 대답을 음성으로 듣습니다.';
+    document.getElementById('voiceListenBox').textContent = '음성 질문 중... 끝난 뒤 30초 동안 대답을 듣습니다.';
     addLog('[' + alertQuestionIndex + '/3회 음성 질문] ' + q, 'warn');
+
     speakVoice(q, () => {
         if (!document.getElementById('fallAlertModal').classList.contains('hidden')) {
-            document.getElementById('voiceListenBox').textContent = '음성 대답 듣는 중... ("괜찮아" / "아퍼·도와줘")';
-            startSpeechRecognition(reason);
+            document.getElementById('voiceListenBox').textContent = '음성 대답 듣는 중... ("괜찮아" / "응" / "네")';
+            // TTS 스피커 종료 직후 마이크 충돌 방지를 위해 300ms 후 시작
+            setTimeout(() => startSpeechRecognition(reason), 300);
         }
     });
-    alertCountdown = 20;
+
+    alertCountdown = VOICE_QUESTION_INTERVAL_SEC;
     document.getElementById('fallCountdownSec').textContent = String(alertCountdown);
     clearInterval(alertTimer);
     alertTimer = setInterval(() => {
         alertCountdown -= 1;
         document.getElementById('fallCountdownSec').textContent = String(Math.max(0, alertCountdown));
-        if (alertCountdown <= 0) { clearInterval(alertTimer); runNextVoiceQuestion(reason); }
+        if (alertCountdown <= 0) {
+            clearInterval(alertTimer);
+            runNextVoiceQuestion(reason);
+        }
     }, 1000);
 }
 
 function startSpeechRecognition(reason) {
-    stopSpeechRecognition(); if (isSpeaking) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+    stopSpeechRecognition();
+    if (isSpeaking) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+        document.getElementById('voiceListenBox').textContent = '이 환경은 자동 음성인식을 지원하지 않습니다. 아래 버튼으로 응답해 주세요.';
+        return;
+    }
     try {
-        speechRecognizer = new SR(); speechRecognizer.lang = 'ko-KR'; speechRecognizer.continuous = true; speechRecognizer.interimResults = true;
+        speechRecognizer = new SR();
+        speechRecognizer.lang = 'ko-KR';
+        speechRecognizer.continuous = true;
+        speechRecognizer.interimResults = true;
         speechRecognizer.onresult = (ev) => {
             if (isSpeaking) return;
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
-                const txt = (ev.results[i][0].transcript || '').trim(); if (!txt) continue;
+                const txt = (ev.results[i][0].transcript || '').trim();
+                if (!txt) continue;
                 document.getElementById('voiceListenBox').textContent = '음성 인식됨: "' + txt + '"';
                 const clean = txt.replace(/\s+/g, '');
-                if (['아퍼','아파','아프','아니','도와','살려','119','힘들'].some((w) => clean.includes(w))) sendEmergencySmsNow(reason + ' · 음성 대답("' + txt + '")');
-                else if (['괜찮','네','예','응','어','이상없'].some((w) => clean.includes(w))) confirmSafeByVoice(txt);
+                if (['아퍼','아파','아프','아니','도와','살려','119','힘들'].some((w) => clean.includes(w))) {
+                    sendEmergencySmsNow(reason + ' · 음성 대답("' + txt + '")');
+                } else if (['괜찮','네','예','응','어','이상없','좋아'].some((w) => clean.includes(w))) {
+                    confirmSafeByVoice(txt); // 30초 이내 답변 시 즉시 취소
+                }
             }
         };
         speechRecognizer.onend = () => {
-            if (!document.getElementById('fallAlertModal').classList.contains('hidden') && !isSpeaking) setTimeout(() => startSpeechRecognition(reason), 250);
+            if (!document.getElementById('fallAlertModal').classList.contains('hidden') && !isSpeaking) {
+                setTimeout(() => startSpeechRecognition(reason), 300);
+            }
         };
         speechRecognizer.start();
     } catch (_) {}
@@ -1598,7 +1656,9 @@ function renderCanvas() {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(240, Math.round(rect.width || 360)), h = Math.max(150, Math.round(rect.height || 215));
-    canvas.width = w; canvas.height = h;
+    // 크기가 바뀔 때만 재할당하여 프레임 드랍·깜빡임 방지
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, w, h);
 
@@ -1618,13 +1678,13 @@ function renderCanvas() {
         const links = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
         ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3; ctx.lineCap = 'round';
         links.forEach(([a, b]) => {
-            if (isVisible(lm[a], 0.35) && isVisible(lm[b], 0.35)) {
+            if (isVisible(lm[a], 0.25) && isVisible(lm[b], 0.25)) {
                 const c1 = mapVideoPointToCanvas(lm[a], vEl, w, h), c2 = mapVideoPointToCanvas(lm[b], vEl, w, h);
                 ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.stroke();
             }
         });
         [0,11,12,13,14,15,16,23,24,25,26,27,28].forEach((idx) => {
-            if (isVisible(lm[idx], 0.35)) {
+            if (isVisible(lm[idx], 0.25)) {
                 const cp = mapVideoPointToCanvas(lm[idx], vEl, w, h);
                 ctx.fillStyle = idx === 0 ? '#fde68a' : '#fff';
                 ctx.beginPath(); ctx.arc(cp.x, cp.y, idx === 0 ? 5 : 4, 0, Math.PI * 2); ctx.fill();
