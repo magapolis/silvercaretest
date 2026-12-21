@@ -469,7 +469,7 @@
 <div id="toastBanner" class="toast-banner hidden"></div>
 
 <script>
-const STORAGE_KEY = 'senior_care_10sec_pm30_v11';
+const STORAGE_KEY = 'senior_care_10sec_pm30_v12';
 const DAY_NAMES = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
 const CALIBRATION_TARGET_SEC = 10.0;
 const HOME_GEOFENCE_RADIUS_M = 100;
@@ -565,7 +565,7 @@ let speechRecognizer = null, isSpeaking = false, toastTimer = null, micStream = 
 let lastPhoneInteractionAt = Date.now(), lastAccelSignalAt = 0, lastStepAccelAt = 0, phoneMotionSensorActive = false;
 let scheduleNotifiedToday = { med: '', sleep: '', outdoor: '' }, lastGeofenceAlertAt = 0, nightWanderingWalkSec = 0, wakeLockSentinel = null;
 
-// ===== 음성 잠금 해제 + 한국어 TTS + 비프음 폴백 =====
+// ===== 음성 잠금 해제 + AndroidTTS 브릿지 + 한국어 TTS + 비프음 폴백 =====
 let audioCtxUnlocked = null;
 let ttsUnlocked = false;
 
@@ -618,6 +618,13 @@ function speakVoice(text, onDone) {
         isSpeaking = false;
         if (typeof onDone === 'function') onDone();
     };
+
+    // APK(WebView) 환경이면 안드로이드 내장 스피커로 직접 출력
+    if (window.AndroidTTS && typeof window.AndroidTTS.speakKorean === 'function') {
+        window.AndroidTTS.speakKorean(text);
+        setTimeout(finish, Math.min(9000, Math.max(3000, text.length * 190)));
+        return;
+    }
 
     unlockAudioAndVoice();
 
